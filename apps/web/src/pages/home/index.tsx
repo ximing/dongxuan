@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { BirthFields } from '@/components/birth-fields';
 import { ErrorBanner } from '@/components/chrome';
-import { Button, Disclosure, Input } from '@/components/ui';
+import { Button, ButtonLink, Disclosure, Input } from '@/components/ui';
 import { HomeService } from './home.service';
 
 const HomeContent = observer(function HomeContent() {
@@ -20,7 +20,7 @@ const HomeContent = observer(function HomeContent() {
       <section className="cast-heading">
         <h1>紫微斗数</h1>
         <div className="system-tabs">
-          <Button disabled title="规划中">八字<small>待续</small></Button>
+          <ButtonLink to="/bazi">八字</ButtonLink>
           <Button disabled title="规划中">奇门<small>待续</small></Button>
         </div>
       </section>

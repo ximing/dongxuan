@@ -197,3 +197,16 @@ test('opening a saved view keeps the current display while the snapshot is loadi
   assert.equal(s.snapshotLoading, false);
   assert.equal(s.viewActionsDisabled, false);
 });
+
+test('opening with the current chart reuses data without a duplicate detail request', async () => {
+  const s = new ChartService(), urls: string[] = [];
+  globalThis.fetch = async url => {
+    urls.push(String(url));
+    if (String(url).includes('flow-options')) return json(options);
+    return json({ items: [], hasMore: false, nextCursor: null });
+  };
+  await s.open(chart.id, chart);
+  assert.equal(s.chart?.id, chart.id);
+  assert.equal(s.newTitle, chart.title);
+  assert.equal(urls.some(url => url.endsWith('/api/v2/charts/chart-one')), false);
+});

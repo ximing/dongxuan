@@ -1,3 +1,4 @@
+import { baziPromptValues } from './bazi-prompts.js';
 import { castingTimeSchema, formatCastingTime, importLegacyPrompt, renderPromptDocument, type PromptPreviewInput, type PromptPreview, type PromptTemplateInput, type ZiweiQuery, type BaseChartSnapshot, type ViewChartSnapshot, type ZiweiViewResult } from '@dongxuan/dto';
 import { createView, createCurrentDecade, renderViewText } from '../domain/ziwei/index.js';
 import { AppError } from '../errors.js';
@@ -10,6 +11,10 @@ export async function ensureSeeds(userId: string) {
     await transaction(async db => {
         await db.query('SELECT pg_advisory_xact_lock(hashtext($1))', [userId + 'prompt-seed']);
         const state = (await db.query('SELECT seed_version FROM prompt_seed_state WHERE user_id=$1', [userId])).rows[0];
+        if (!state || state.seed_version < 4) {
+            await db.query("INSERT INTO prompt_templates(user_id,system,title,body,inputs_schema,data_requirements,seed_key) VALUES($1,'bazi','八字本命与运势',$2,'[]',$3,'bazi-natal') ON CONFLICT(user_id,seed_key) DO NOTHING",
+              [userId,json(importLegacyPrompt('请依据以下已计算的八字资料，围绕我的问题分析。区分排盘事实与解释，不重新推算四柱；信息不足时明确说明。\n\n{{bazi.natal}}\n\n本次问题：{{question}}')),json(['bazi.natal'])]);
+        }
         if (state) {
             if (state.seed_version < 3) {
                 const raw = PROMPT_SEEDS.find(template => template.seedKey === 'meihua-request')!;
@@ -20,10 +25,11 @@ export async function ensureSeeds(userId: string) {
                     [userId, json(raw.bodyJson), json(importLegacyPrompt(LEGACY_MEIHUA_REQUEST_BODY)), json(raw.inputsSchema), json(raw.dataRequirements), raw.title]);
                 await db.query('UPDATE prompt_seed_state SET seed_version=3 WHERE user_id=$1', [userId]);
             }
+            await db.query('UPDATE prompt_seed_state SET seed_version=4 WHERE user_id=$1',[userId]);
             return;
         }
         for (const template of PROMPT_SEEDS) await db.query('INSERT INTO prompt_templates(user_id,system,title,body,inputs_schema,data_requirements,missing_policy,seed_key) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(user_id,seed_key) DO NOTHING', [userId, template.system, template.title, json(template.bodyJson), json(template.inputsSchema), json(template.dataRequirements), template.missingPolicy ?? null, template.seedKey]);
-        await db.query('INSERT INTO prompt_seed_state(user_id,seed_version) VALUES($1,3) ON CONFLICT DO NOTHING', [userId]);
+        await db.query('INSERT INTO prompt_seed_state(user_id,seed_version) VALUES($1,4) ON CONFLICT DO NOTHING', [userId]);
     });
 }
 export async function buildPrompt(userId: string, input: PromptPreviewInput): Promise<PromptPreview> {
@@ -44,7 +50,9 @@ export async function buildPrompt(userId: string, input: PromptPreviewInput): Pr
         base = chart.baseSnapshot ?? undefined;
     }
     if (input.bindings.snapshotId) {
-        const bound = snapshotRecord(await owned('chart_snapshots', userId, input.bindings.snapshotId));
+        const row = await owned('chart_snapshots', userId, input.bindings.snapshotId);
+        if(row.system !== 'ziwei') throw AppError.of(400,'VALIDATION','紫微快照绑定不能使用八字结果，请使用八字来源');
+        const bound = snapshotRecord(row);
         if (chart && bound.chartId !== chart.id)
             diagnostics.push('自动引用冲突：快照不属于所选命盘');
         chart ??= await readChart(userId, bound.chartId);
@@ -67,7 +75,7 @@ export async function buildPrompt(userId: string, input: PromptPreviewInput): Pr
     if (needZiweiSource && !base)
         diagnostics.push('自动引用缺失：请选择有完整基础快照的紫微命盘');
     if (needTitle) {
-        values['chart.title'] = t.system === 'ziwei' ? (chart?.title || '') : '';
+        values['chart.title'] = t.system !== 'meihua' ? (chart?.title || '') : '';
         if (t.system === 'meihua')
             diagnostics.push('自动引用缺失：梅花卦例尚未计算，不能引用紫微盘名');
     }
@@ -88,8 +96,11 @@ export async function buildPrompt(userId: string, input: PromptPreviewInput): Pr
     }
     if (names.some(n => n.startsWith('meihua.') && n !== 'meihua.time'))
         diagnostics.push('自动引用缺失：梅花起卦规则与计算引擎未接入，两个数字不能代替真实卦象');
-    if (names.some(n => n.startsWith('bazi.')))
-        diagnostics.push('自动引用缺失：独立八字命盘尚未接入，不能用紫微四柱替代');
+    if (names.some(n => n.startsWith('bazi.'))) {
+        const bazi = await baziPromptValues(userId,input,names);
+        Object.assign(values,bazi.values);sources.push(...bazi.sources);coverage.push(...bazi.coverage);diagnostics.push(...bazi.diagnostics);
+    }
+    if (needZiwei && chart?.staleSystems?.includes('ziwei')) diagnostics.push('出生资料已更新，请重排紫微后再引用');
     if (boundView && needZiweiSource) {
         const q = boundView.query;
         const dateUsed = names.some(n => ['ziwei.current', 'ziwei.gender_age', 'ziwei.decade_current', 'ziwei.decades'].includes(n));

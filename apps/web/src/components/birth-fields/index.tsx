@@ -11,11 +11,12 @@ export type BirthValues = {
   clock?: string;
 };
 
-export function BirthFields({ value, onChange, required = false, compact = false }: {
+export function BirthFields({ value, onChange, required = false, compact = false, bazi = false }: {
   value: BirthValues;
   onChange: (value: BirthValues) => void;
   required?: boolean;
   compact?: boolean;
+  bazi?: boolean;
 }) {
   const calendarName = useId();
   const dateId = `${calendarName}-date`;
@@ -55,11 +56,11 @@ export function BirthFields({ value, onChange, required = false, compact = false
         <span>排盘性别</span>
         <Select required={required} value={value.gender || ''} onValueChange={(gender) => put({ gender: gender as BirthValues['gender'] })} options={[{ value: '', label: '请选择' }, { value: '男', label: '男' }, { value: '女', label: '女' }]} />
       </label>
-      <label className="field">
+      {!bazi ? <label className="field">
         <span>出生时辰</span>
         <Select required={required} value={value.timeIndex ?? ''} onValueChange={(index) => put({ timeIndex: index === '' ? undefined : Number(index) })} options={[{ value: '', label: '请选择时辰' }, ...CHINESE_HOURS.map((hour) => ({ value: hour.index, label: `${hour.name}${hour.name.length === 1 ? '时' : ''}（${hour.range}）` }))]} />
-      </label>
-      <label className="field"><span>原始钟点 <small>选填</small></span><TimePicker value={value.clock || ''} onValueChange={(clock) => put({ clock: clock || undefined })} /></label>
+      </label> : null}
+      <label className="field"><span>{bazi ? '出生钟点（必填）' : '原始钟点（选填）'}</span><TimePicker required={bazi} value={value.clock || ''} onValueChange={(clock) => put({ clock: clock || undefined })} /></label>
     </div>
   );
 }

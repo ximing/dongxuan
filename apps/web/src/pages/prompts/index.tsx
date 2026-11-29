@@ -17,6 +17,7 @@ const PromptsContent = observer(function PromptsContent() {
   useEffect(() => { service.attachEditor(() => area.current); return () => service.attachEditor(null); }, [service]);
   const previousMobileView = useRef(service.mobileView);
   const snapshot = params.get('snapshot'), chart = params.get('chart'), meihua = params.get('meihuaDraft');
+  const baziSnapshot=params.get('baziSnapshot');
   const template = params.get('template'), system = params.get('system');
 
   useEffect(() => {
@@ -38,6 +39,7 @@ const PromptsContent = observer(function PromptsContent() {
     if (snapshot) void service.loadSnapshot(snapshot, chart);
     return () => service.cancelSnapshot();
   }, [service, snapshot, chart]);
+  useEffect(()=>{if(baziSnapshot)void service.loadBaziSnapshot(baziSnapshot,chart);return()=>{service._baziSourceVersion++;};},[service,baziSnapshot,chart]);
   useEffect(() => {
     if (!service.validationVersion) return;
     const frame = requestAnimationFrame(() => {

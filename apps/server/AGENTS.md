@@ -6,6 +6,7 @@
 
 ## 目录分工
 
+- `src/domain/bazi/`：纯八字计算（锁定 lunar-typescript）、UTC+08:00 标准时间、显式日柱/起运流派；不得用紫微附带四柱代替。
 - `src/domain/ziwei/`：纯紫微计算与文字输出（`iztro` + `lunar-lite`），禁止读写数据库或用户资料；`legacy.ts` 为冻结的旧版迁移重建器，禁止改动其既有输出语义。
 - `src/v2/`：命盘、快照、笔记、提示词模板/预览、梅花草稿与游标分页接口。
 - `src/auth/`：本地邮箱密码、Session/Cookie 与可选 Keycloak OIDC（五个 OIDC 变量全空时关闭、全有效时开启；不按同邮箱自动合并已有账号）。
@@ -16,7 +17,7 @@
 
 - `charts` 表受 `charts_v2_write_barrier` 触发器保护：所有变更必须走 `src/v2/store.ts` 的 `transaction()`（事务内执行 `SET LOCAL dongxuan.snapshot_writer = 'v2'`），不要裸写 `charts`。
 - 所有资源读写和外键关联必须校验当前账号 `user_id`（如 `owned()`）；无权访问的资源统一返回 404，不得通过笔记、摘要或预览绕过权限。
-- 每张命盘仅允许一份 `kind = 'base'` 快照；`view` 必须绑定同盘 `base_snapshot_id`；`notes` 的 `chart_id` 与 `snapshot_id` 二选一；有笔记引用时拒绝删除（409），编辑校验 `revision` 冲突（409）。
+- 每张命盘每个术数仅允许一份当前 `kind = 'base'` 快照（`is_current`），历史基础盘保留；`view` 必须绑定同账号、同盘、同术数的基础 `base_snapshot_id`；`notes` 的 `chart_id` 与 `snapshot_id` 二选一；有笔记引用时拒绝删除（409），编辑校验 `revision` 冲突（409）。
 - 视图保存必须校验服务端预览凭证与结果指纹，不接受客户端上传的计算结果。
 - 提示词引擎仅做单次非递归纯文本替换，不使用 `eval` 或动态属性遍历，不得读取命盘 `remark` 或 `notes`。
 - 列表接口支持 `?limit=1..100&cursor=...`，游标绑定账号与筛选条件；无分页参数请求保持兼容返回完整数组，不做 500 条截断。

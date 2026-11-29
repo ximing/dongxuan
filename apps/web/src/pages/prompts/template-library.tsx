@@ -13,12 +13,12 @@ export const TemplateLibrary = observer(function TemplateLibrary() {
       <Input type="search" aria-label="搜索模板" placeholder="搜索名称或用途" value={service.search} onChange={event => service.setSearch(event.target.value)} />
     </label>
     <div className="prompt-filters" aria-label="筛选模板">
-      {([['all', '全部'], ['favorite', '常用'], ['ziwei', '紫微'], ['meihua', '梅花']] as const).map(([value, label]) =>
+      {([['all', '全部'], ['favorite', '常用'], ['ziwei', '紫微'], ['bazi', '八字'], ['meihua', '梅花']] as const).map(([value, label]) =>
         <Button key={value} aria-pressed={service.filter === value} className={service.filter === value ? 'active' : ''} onClick={() => service.setFilter(value)}>{label}</Button>)}
     </div>
     <div className="prompt-template-list">
-      {(['ziwei', 'meihua'] as const).map(system => <Fragment key={system}>
-        {service.filteredTemplates.some(template => template.system === system) ? <p className="prompt-group-label">{system === 'ziwei' ? '紫微斗数' : '梅花易数'}</p> : null}
+      {(['ziwei', 'bazi', 'meihua'] as const).map(system => <Fragment key={system}>
+        {service.filteredTemplates.some(template => template.system === system) ? <p className="prompt-group-label">{system === 'ziwei' ? '紫微斗数' : system === 'bazi' ? '八字' : '梅花易数'}</p> : null}
         {service.filteredTemplates.filter(template => template.system === system).map(template => {
           const names = templateNames(template);
           const used = template.inputsSchema.filter(field => names.includes('input.' + field.key));

@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { ConfirmDialog } from '@/components/ui';
-import { ChartPage } from '@/pages/chart';
+import { SystemChartPage } from '@/pages/chart/system-page';
+import { BaziPage } from '@/pages/bazi';
 import { ChartsPage } from '@/pages/charts';
 import { HomePage } from '@/pages/home';
 import { LoginPage } from '@/pages/login';
@@ -23,7 +24,8 @@ export function App() {
             <Route path="profiles" element={<Navigate to="/charts" replace />} />
             <Route path="profiles/:id" element={<Navigate to="/charts" replace />} />
             <Route path="charts" element={<ChartsPage />} />
-            <Route path="charts/:id" element={<ChartPage />} />
+            <Route path="charts/:id" element={<SystemChartPage />} />
+            <Route path="bazi" element={<BaziPage />} />
             <Route path="meihua" element={<MeihuaPage />} />
             <Route path="prompts" element={<PromptsPage />} />
             <Route path="settings" element={<SettingsPage />} />

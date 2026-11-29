@@ -20,7 +20,7 @@ function FieldError({ id, error }: { id: string; error?: string }) {
 export const PromptUse = observer(function PromptUse() {
   const service = useService(PromptsService);
   const errors = [...Object.values(service.fieldErrors), ...service.diagnostics, ...(service.runError ? [service.runError] : [])];
-  const hasSources = service.needZiwei || service.needProfile || service.usesDate || service.usesMonths || service.usesYears || service.usesCastingTime;
+  const hasSources = service.needZiwei || service.needBazi || service.needProfile || service.usesDate || service.usesMonths || service.usesYears || service.usesCastingTime;
   return <>
     <div className="prompt-mobile-tabs" aria-label="使用步骤">
       <Button className={service.mobileView === 'fill' ? 'active' : ''} aria-pressed={service.mobileView === 'fill'} onClick={() => service.setMobileView('fill')}>填写资料</Button>
@@ -35,7 +35,7 @@ export const PromptUse = observer(function PromptUse() {
         {hasSources ? <section className="prompt-source-section" aria-label="关联资料">
           <div className="prompt-section-heading"><h3>关联资料</h3><span>{service.usedSources.length ? service.usedSources.length + ' 类资料自动带入' : '按模板显示'}</span></div>
           {service.usesCastingTime ? <div className="prompt-range-field"><CastingTimeFields id="prompt-casting" date={service.castingDate} hour={service.castingHour} onDate={value => service.setCastingDate(value)} onHour={value => service.setCastingHour(value)} onNow={() => service.useCurrentCastingTime()} disabled={service.meihuaLoading} error={service.fieldErrors['prompt-casting-date'] || service.fieldErrors['prompt-casting-hour']} /></div> : null}
-          {service.needZiwei || service.needProfile ? <>
+          {service.needZiwei || service.needBazi || service.needProfile ? <>
             <label className="field" htmlFor="prompt-chart"><span>命盘</span>
               <Select id="prompt-chart" aria-invalid={Boolean(service.fieldErrors['prompt-chart'])} aria-describedby={service.fieldErrors['prompt-chart'] ? 'prompt-chart-error' : undefined} value={service.chartId} onValueChange={value => service.selectChart(value)} options={[
                 { value: '', label: '请选择命盘' },
@@ -67,20 +67,20 @@ export const PromptUse = observer(function PromptUse() {
           </div> : null}
           {service.usesYears ? <label className="field prompt-range-field" htmlFor="prompt-years"><span>对比哪些流年</span>
             <Input id="prompt-years" value={service.years} maxLength={128} placeholder="例如：2026, 2027, 2028" aria-invalid={Boolean(service.fieldErrors['prompt-years'])} aria-describedby="prompt-years-help prompt-years-error" onChange={event => service.setYears(event.target.value)} />
-            <span className="field-note" id="prompt-years-help">春节为界；最多 12 个年份，以逗号分隔。</span>
+            <span className="field-note" id="prompt-years-help">紫微按春节、八字按立春；最多 12 个年份，以逗号分隔。</span>
             <FieldError id="prompt-years" error={service.fieldErrors['prompt-years']} />
           </label> : null}
           <Disclosure className="prompt-source-details" open={service.sourceDetailsOpen} onToggle={event => service.setSourceDetailsOpen(event.currentTarget.open)} summary={'已关联资料与时间设置' + (service.usesDate ? ' · 基准日 ' + service.asOf : '')}>
             <div className="prompt-source-chips">{service.usedSources.map(variable => <span key={variable.name}>{variable.label}</span>)}</div>
             {service.usesDate ? <label className="field" htmlFor="prompt-date"><span>基准日</span>
               <DatePicker id="prompt-date" value={service.asOf} min="1901-01-01" max="2099-12-31" aria-invalid={Boolean(service.fieldErrors['prompt-date'])} aria-describedby="prompt-date-help prompt-date-error" onValueChange={value => service.setAsOf(value)} />
-              <span id="prompt-date-help" className="field-note">用于确定虚岁和当前大限，不改变目标月份或流年范围。</span>
+              <span id="prompt-date-help" className="field-note">用于定位相应体系的当日运势，不改变目标月份或流年范围。</span>
               <FieldError id="prompt-date" error={service.fieldErrors['prompt-date']} />
             </label> : null}
           </Disclosure>
         </section> : null}
         {service.needMeihua ? <p className="prompt-unavailable">完整梅花卦象尚未接入。此模板暂时无法生成；如需提交问题和数字，可使用“梅花原始起卦请求”。</p> : null}
-        {service.names.some(name => name.startsWith('bazi.')) ? <p className="prompt-unavailable">独立八字命盘尚未接入，此模板暂时无法生成。</p> : null}
+        {service.needBazi ? <div className="prompt-bound-source"><p>{service.baziSnapshotId ? '引用指定八字保存版本' : '引用所选命盘的当前八字；缺盘时请先补排。'} · 立春换年，节令换月</p>{service.baziSnapshotId?<><p>{service.baziSourceError || (service.baziSourceLoading?'正在读取…':service.baziSource?.text.split('\n').slice(0,2).join(' · '))}</p><Button onClick={()=>service.clearBaziBinding()}>改用当前八字基础盘</Button></>:null}</div> : null}
         {service.meihua && service.usage.system === 'meihua' ? <p className="prompt-bound-source">已带入这次原始起卦请求：{service.meihua.question}（尚未起卦）。</p> : null}
         <section className="prompt-manual-section" aria-label="本次填写">
           <div className="prompt-section-heading"><h3>本次填写</h3></div>
@@ -127,7 +127,7 @@ export const PromptUse = observer(function PromptUse() {
             <div className="prompt-paper" aria-hidden="true"><i /><i /><i /><i /></div>
             <h3>把资料准备好，再交给 Agent</h3>
             <p>填好本次内容，完整提示词会出现在这里。</p>
-            <div className="prompt-output-outline"><span>将为你合并</span><p>✓ 模板中的分析框架</p><p>✓ {service.needZiwei || service.needProfile ? '所选命盘与时间资料' : '你填写的原始资料'}</p><p>✓ 本次问题与具体情况</p></div>
+            <div className="prompt-output-outline"><span>将为你合并</span><p>✓ 模板中的分析框架</p><p>✓ {service.needZiwei || service.needBazi || service.needProfile ? '所选命盘与时间资料' : '你填写的原始资料'}</p><p>✓ 本次问题与具体情况</p></div>
           </div>}
         </div>
         <div className="prompt-result-meta"><span>{service.preview ? service.preview.text.length.toLocaleString() + ' 字符' : '生成后可查看完整文本'}</span><span>{service.previewStale ? '需重新生成' : service.canCopy ? '可完整复制' : '仅生成文本'}</span></div>

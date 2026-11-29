@@ -1,0 +1,188 @@
+/* 八字排盘与阅读：四柱是视觉中心，查询与管理操作退居其后。 */
+.bazi-page { max-width: 1280px; margin: auto; }
+.bazi-page-heading { margin-bottom: 20px; }
+.bazi-page .bazi-system-tabs { display: inline-flex; gap: 3px; margin: 0 0 18px; padding: 3px; border-radius: 7px; background: #e8eeeb; }
+.bazi-page .bazi-system-tabs .btn { min-height: 30px; padding: 5px 16px; border: 0; background: transparent; box-shadow: none; color: var(--muted); }
+.bazi-page .bazi-system-tabs .btn.primary { background: var(--surface); box-shadow: 0 1px 3px #1d392014; color: var(--accent); }
+.bazi-warning { margin: 12px 0; padding: 12px 14px; border: 1px solid #ecdba9; border-radius: 6px; background: #fff9e9; color: #745311; }
+
+/* 新建与重排资料。 */
+.bazi-cast-layout { grid-template-columns: minmax(0, 1fr) 306px; }
+.bazi-cast-form .bazi-chart-name { margin-bottom: 16px; }
+.bazi-time-confirm { margin: 18px 0 0 86px; padding: 12px 14px; border-left: 2px solid #b8d6c5; border-radius: 0 5px 5px 0; background: #f4f8f5; }
+.bazi-time-confirm .inline-check { align-items: flex-start; font-size: 12px; line-height: 1.7; }
+.bazi-time-confirm .ui-check { margin-top: 3px; }
+.bazi-time-confirm p { margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.bazi-rules { margin: 14px 0 0 86px; color: var(--muted); font-size: 12px; }
+.bazi-rules .form-grid { margin-top: 12px; }
+.bazi-edit-layout { max-width: 840px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.bazi-people-book { display: flex; flex-direction: column; }
+.bazi-chart-links { display: grid; max-height: 400px; overflow-y: auto; }
+.bazi-chart-link.ui-button { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; margin: 0 -6px; padding: 12px 6px; border-bottom: 1px solid #e6ede8; border-radius: 5px; text-align: left; }
+.bazi-chart-link.ui-button:hover { background: #eef5f0; }
+.bazi-chart-link .avatar { width: 32px; height: 32px; }
+.bazi-chart-link-copy { flex: 1; min-width: 0; }
+.bazi-chart-link-copy strong, .bazi-chart-link-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bazi-chart-link-copy strong { font-size: 12px; font-weight: 500; }
+.bazi-chart-link-copy small { margin-top: 2px; color: var(--muted); font-size: 10px; }
+.bazi-chart-link .tag, .bazi-chart-link-action { flex: none; font-size: 10px; }
+.bazi-chart-link-action { color: var(--accent); }
+.bazi-chart-empty { padding: 30px 0; color: var(--muted); text-align: center; }
+.bazi-people-book .book-note { margin-top: auto; padding-top: 16px; }
+
+/* 命盘操作与阅读导航。 */
+.bazi-command-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 34px; margin: 2px 0 18px; }
+.bazi-command-bar>.actions { gap: 7px; }
+.bazi-source { margin: 24px 0 0; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.bazi-source>.ui-disclosure-trigger { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+.bazi-source>.ui-disclosure-trigger small { margin-left: auto; font-size: 11px; font-variant-numeric: tabular-nums; }
+.bazi-source>p { padding: 8px 16px 0; color: var(--muted); font-size: 11px; line-height: 1.8; }
+.bazi-reading-tabs { gap: 28px; margin-bottom: 16px; }
+.bazi-reading-tabs .ui-button { flex: none; }
+.bazi-metadata-form { margin-bottom: 16px; }
+.bazi-metadata-form .bazi-section-heading p { margin-top: 3px; color: var(--muted); font-size: 11px; }
+
+/* 运势层级与时间条件共用一块工具区。 */
+.bazi-workspace { display: block; min-height: 84px; margin-bottom: 20px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #f0f5f3; }
+.bazi-workspace-main { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; }
+.bazi-workspace-note { margin-left: auto; color: var(--muted); font-size: 11px; }
+.bazi-query-controls { display: flex; align-items: flex-end; justify-content: flex-end; gap: 10px; min-width: 0; }
+.bazi-query-controls>label { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: 10px; }
+.bazi-query-controls .ui-picker { width: 154px; }
+.bazi-query-controls .ui-select { width: 116px; }
+.bazi-query-controls .ui-input { width: 110px; }
+.bazi-query-controls .bazi-decade-select .ui-select { width: 230px; }
+.bazi-query-controls .ui-control, .bazi-query-controls .ui-input { min-height: 34px; padding-top: 6px; padding-bottom: 6px; font-size: 12px; }
+.bazi-calculate { min-height: 34px; }
+
+/* 四柱盘。 */
+.bazi-board { overflow: hidden; border: 1px solid #d4e1d8; border-radius: 10px; background: var(--surface); box-shadow: 0 8px 28px #23332d04; }
+.bazi-board-scroll { overflow-x: auto; }
+.bazi-board table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; }
+.bazi-board th, .bazi-board td { border-right: 1px solid #e8eeea; }
+.bazi-board tr>*:last-child { border-right: 0; }
+.bazi-board th { padding: 12px 6px; border-bottom: 1px solid #e3ebe6; background: #f1f6f3; color: #5f7167; font-size: 12px; font-weight: 500; }
+.bazi-board td.day-master, .bazi-board th.day-master { background: #f2f8f4; }
+.bazi-ten-gods td { padding: 20px 6px 8px; color: var(--muted); font-size: 12px; }
+.bazi-board .bazi-stems td { padding: 10px 6px 20px; }
+.bazi-board .bazi-stems strong { display: block; font: 500 clamp(36px, 4vw, 50px)/1.35 "Songti SC", "STSong", serif; }
+.bazi-board .bazi-stems .day-master strong:first-child { color: var(--accent); }
+.bazi-hidden td { padding: 0 8px 22px; vertical-align: top; }
+.bazi-hidden td>span { display: flex; align-items: baseline; justify-content: center; gap: 7px; margin-top: 6px; }
+.bazi-hidden b { font-size: 13px; font-weight: 500; }
+.bazi-hidden small { color: var(--muted); font-size: 11px; }
+.bazi-board-details { padding: 0 18px; border-top: 1px solid var(--line); background: #fbfdfc; }
+.bazi-board-details>.ui-disclosure-trigger { padding: 12px 0; color: var(--muted); font-size: 12px; }
+.bazi-extra-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 2px 0 18px; }
+.bazi-extra-grid>section { min-width: 0; padding: 0 16px; border-right: 1px solid var(--line); }
+.bazi-extra-grid>section:first-child { padding-left: 0; }
+.bazi-extra-grid>section:last-child { padding-right: 0; border-right: 0; }
+.bazi-extra-grid h3 { margin-bottom: 9px; font-size: 12px; }
+.bazi-extra-grid dl { display: grid; gap: 5px; }
+.bazi-extra-grid dl>div { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; }
+.bazi-extra-grid dt { color: var(--muted); }
+.bazi-extra-grid dd { margin: 0; overflow-wrap: anywhere; text-align: right; }
+
+/* 起运摘要与十年时间轴。 */
+.bazi-luck { padding: 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.bazi-section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.bazi-section-heading h2 { font-size: 15px; }
+.bazi-section-heading p { margin-top: 4px; color: var(--muted); font-size: 11px; }
+.bazi-yun-summary { display: grid; grid-template-columns: 1.25fr 1.35fr .8fr; margin-top: 18px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.bazi-yun-summary>div { min-width: 0; padding: 0 18px; border-right: 1px solid var(--line); }
+.bazi-yun-summary>div:first-child { padding-left: 0; }
+.bazi-yun-summary>div:last-child { padding-right: 0; border-right: 0; }
+.bazi-yun-summary span, .bazi-yun-summary small { display: block; color: var(--muted); font-size: 10px; }
+.bazi-yun-summary strong { display: block; margin: 5px 0 3px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bazi-yun-basis { margin-top: 8px; color: var(--muted); font-size: 11px; }
+.bazi-yun-basis>.ui-disclosure-trigger { padding: 7px 0; }
+.bazi-yun-basis>p { padding: 4px 16px; line-height: 1.8; }
+.bazi-decades { display: flex; margin-top: 12px; padding: 2px 0 6px; overflow-x: auto; scrollbar-width: thin; }
+.bazi-decade.ui-button { display: flex; flex: 0 0 116px; flex-direction: column; align-items: center; margin-right: -1px; padding: 13px 10px; border: 1px solid var(--line); border-radius: 0; background: var(--surface); }
+.bazi-decade.ui-button:first-child { border-radius: 6px 0 0 6px; }
+.bazi-decade.ui-button:last-child { border-radius: 0 6px 6px 0; }
+.bazi-decade.ui-button:hover { position: relative; background: #f3f8f5; }
+.bazi-decade.ui-button.active { position: relative; z-index: 1; border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.bazi-decade strong { font: 500 23px/1.3 "Songti SC", "STSong", serif; }
+.bazi-decade small { margin-top: 6px; color: var(--muted); font-size: 10px; white-space: nowrap; }
+
+/* 运势区间、保存视图与笔记。 */
+.bazi-results { padding: 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.bazi-segments { margin: 20px 0 12px; padding: 0; list-style: none; }
+.bazi-segments>li { position: relative; margin-left: 5px; padding: 0 0 20px 22px; border-left: 1px solid #d4e2d8; }
+.bazi-segments>li:last-child { padding-bottom: 4px; }
+.bazi-segments>li::before { position: absolute; top: 5px; left: -5px; width: 7px; height: 7px; border: 2px solid var(--accent); border-radius: 50%; background: var(--surface); content: ''; }
+.bazi-segment-labels { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
+.bazi-segment-labels strong { font-size: 13px; }
+.bazi-segment-labels span { color: var(--muted); font-size: 12px; }
+.bazi-segments li>p { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 5px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.bazi-segments li>p small { margin-left: 4px; }
+.bazi-result-placeholder { margin-top: 24px; padding: 26px 18px; border: 1px dashed #cad9cf; border-radius: 7px; color: var(--muted); font-size: 12px; text-align: center; }
+.bazi-saved-views, .bazi-notes { margin-top: 24px; padding: 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.bazi-saved-views>.bazi-section-heading, .bazi-notes>.bazi-section-heading { margin-bottom: 12px; }
+.bazi-snapshot-notes { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
+.bazi-snapshot-notes h3 { margin-bottom: 14px; }
+.bazi-text-sheet { margin-top: 0; }
+
+.focus-mode .bazi-page [data-value=views], .focus-mode .bazi-page [data-value=notes] { display: none; }
+.focus-mode .bazi-page .ui-action-menu-trigger, .focus-mode .bazi-source { display: none; }
+
+@media (max-width: 900px) {
+  .bazi-workspace { padding: 12px; }
+  .bazi-workspace-main { flex-direction: column; align-items: stretch; gap: 12px; }
+  .bazi-workspace .chart-layer-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .bazi-workspace .chart-layer-tabs .ui-button { padding-right: 4px; padding-left: 4px; }
+  .bazi-workspace-note { margin-left: 0; }
+  .bazi-query-controls { justify-content: flex-start; }
+}
+
+@media (max-width: 760px) {
+  .bazi-page-heading { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .bazi-cast-layout { grid-template-columns: minmax(0, 1fr); }
+  .bazi-cast-form .cast-fields>.field { grid-template-columns: 88px minmax(0, 1fr); }
+  .bazi-cast-form .cast-fields>.field>span { white-space: normal; line-height: 1.5; }
+  .bazi-time-confirm, .bazi-rules { margin-left: 0; }
+  .bazi-cast-form .form-footer { align-items: flex-start; }
+  .bazi-command-bar { align-items: flex-start; gap: 10px; }
+  .bazi-source>.ui-disclosure-trigger { flex-wrap: wrap; }
+  .bazi-source>.ui-disclosure-trigger small { flex-basis: 100%; margin-left: 16px; }
+  .bazi-reading-tabs { gap: 23px; overflow-x: auto; }
+  .bazi-query-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .bazi-query-controls .ui-picker, .bazi-query-controls .ui-select, .bazi-query-controls .ui-input, .bazi-query-controls .bazi-decade-select .ui-select { width: 100%; }
+  .bazi-query-controls .ui-control, .bazi-query-controls .ui-input { font-size: 14px; }
+  .bazi-decade-select { grid-column: 1 / -1; }
+  .bazi-calculate { grid-column: 1 / -1; min-height: 38px; }
+  .bazi-board th { padding: 10px 3px; font-size: 11px; }
+  .bazi-ten-gods td { padding: 16px 3px 6px; font-size: 11px; }
+  .bazi-board .bazi-stems td { padding: 8px 3px 16px; }
+  .bazi-board .bazi-stems strong { font-size: 38px; }
+  .bazi-hidden td { padding: 0 3px 18px; }
+  .bazi-hidden td>span { gap: 4px; }
+  .bazi-hidden b { font-size: 12px; }
+  .bazi-hidden small { font-size: 10px; }
+  .bazi-board-details { padding: 0 12px; }
+  .bazi-extra-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 0; }
+  .bazi-extra-grid>section { padding: 0 12px; }
+  .bazi-extra-grid>section:nth-child(odd) { padding-left: 0; }
+  .bazi-extra-grid>section:nth-child(even) { padding-right: 0; border-right: 0; }
+  .bazi-luck, .bazi-results, .bazi-saved-views, .bazi-notes { padding: 16px; }
+  .bazi-yun-summary { grid-template-columns: 1fr; padding: 0; }
+  .bazi-yun-summary>div { padding: 12px 0; border-right: 0; border-bottom: 1px solid var(--line); }
+  .bazi-yun-summary>div:last-child { padding-bottom: 12px; border-bottom: 0; }
+  .bazi-yun-summary strong { margin-top: 3px; }
+  .bazi-decade.ui-button { flex-basis: 104px; }
+  .bazi-segments li>p small { flex-basis: 100%; margin-left: 0; }
+}
+
+@media (max-width: 370px) {
+  .bazi-cast-form .cast-fields>.field { grid-template-columns: 80px minmax(0, 1fr); }
+  .bazi-time-confirm, .bazi-rules { margin-left: 0; }
+  .bazi-board .bazi-stems strong { font-size: 34px; }
+  .bazi-reading-tabs { gap: 18px; }
+  .bazi-query-controls { gap: 8px; }
+}
+
+@media print {
+  .bazi-command-bar, .bazi-reading-tabs, .bazi-workspace { display: none !important; }
+  .bazi-board, .bazi-luck, .bazi-results { box-shadow: none; }
+}

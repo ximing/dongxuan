@@ -1,3 +1,4 @@
+import type { BaziBaseSnapshot } from './bazi.js';
 import { z } from 'zod';
 import { castingTimeSchema } from './casting-time.js';
 import { chartInputSchema, type ChartView, type ChartSummary, type StarView } from './base.js';
@@ -34,11 +35,11 @@ export const ziweiQuerySchema = z.discriminatedUnion('mode', [
 ]);
 export type ZiweiQuery = z.infer<typeof ziweiQuerySchema>;
 export type ZiweiViewResult = { query: ZiweiQuery; natal: ZiweiNatalResult; day?: ZiweiDayResult; decadal?: ZiweiSelectedDecade; decades?: { current: ZiweiDecade; next: ZiweiDecade }; segments: ZiweiSegment[]; views: Record<string, ZiweiDayResult>; text: string; engineMeta: EngineMeta };
-export type ChartSnapshot = { id: string; chartId: string; kind: 'base' | 'view'; baseSnapshotId: string | null; input: ZiweiInput; rules: ZiweiRules; engineMeta: EngineMeta; schemaVersion: number; query: ZiweiQuery | null; result: ZiweiNatalResult | ZiweiViewResult; text: string; provenance: string; createdAt: string };
+export type ChartSnapshot = { system?: 'ziwei'; id: string; chartId: string; kind: 'base' | 'view'; baseSnapshotId: string | null; input: ZiweiInput; rules: ZiweiRules; engineMeta: EngineMeta; schemaVersion: number; query: ZiweiQuery | null; result: ZiweiNatalResult | ZiweiViewResult; text: string; provenance: string; createdAt: string };
 export type BaseChartSnapshot = ChartSnapshot & { kind: 'base'; result: ZiweiNatalResult };
 export type ViewChartSnapshot = ChartSnapshot & { kind: 'view'; result: ZiweiViewResult; query: ZiweiQuery };
-export type ChartRecordSummary = ChartSummary & { relation?: string; remark?: string; system: 'ziwei'; archivedAt: string | null; updatedAt: string; revision: number; migrationStatus: 'ready' | 'failed'; migrationError?: string };
-export type ChartRecord = ChartRecordSummary & { sourceChartId: string | null; baseSnapshot: BaseChartSnapshot | null };
+export type ChartRecordSummary = ChartSummary & { relation?: string; remark?: string; system: 'ziwei' | 'bazi'; systems?: Array<'ziwei' | 'bazi'>; birthProfile?: BirthProfile; staleSystems?: Array<'ziwei' | 'bazi'>; archivedAt: string | null; updatedAt: string; revision: number; migrationStatus: 'ready' | 'failed'; migrationError?: string };
+export type ChartRecord = ChartRecordSummary & { sourceChartId: string | null; baseSnapshot: BaseChartSnapshot | null; baziBaseSnapshot?: BaziBaseSnapshot | null };
 export type ViewPreview = { previewToken: string; query: ZiweiQuery; result: ZiweiViewResult; text: string; expiresAt: string; fingerprint: string };
 export const viewSaveSchema = z.object({ previewToken: z.string().min(1), title: z.string().trim().max(80).optional() });
 export const noteInputSchema = z.object({ chartId: z.string().uuid().optional(), snapshotId: z.string().uuid().optional(), body: z.string().trim().min(1).max(30000) }).refine(x => Boolean(x.chartId) !== Boolean(x.snapshotId), { message: '笔记必须关联一张命盘或一份保存的盘面' });
@@ -48,7 +49,7 @@ export type NoteRecord = { id: string; chartId: string | null; snapshotId: strin
 export const promptFieldSchema = z.object({ key: z.string().regex(/^[a-z][a-z0-9_]{0,31}$/), label: z.string().trim().min(1).max(80), type: z.enum(['text','textarea','integer']), required: z.boolean(), missingPolicy: z.enum(['block','marker']).optional() });
 export type PromptField = z.infer<typeof promptFieldSchema>;
 export const promptTemplateInputSchema = z.object({
-  title: z.string().trim().min(1).max(80), system: z.enum(['ziwei','meihua']),
+  title: z.string().trim().min(1).max(80), system: z.enum(['ziwei','bazi','meihua']),
   body: z.string().min(1).max(30000).optional(), bodyJson: promptDocumentSchema.optional(),
   inputsSchema: z.array(promptFieldSchema).max(16).default([]), dataRequirements: z.array(z.string().max(64)).max(64).default([]),
   missingPolicy: z.string().max(1000).optional(),
@@ -59,7 +60,7 @@ export const promptTemplateInputSchema = z.object({
 export type PromptTemplateInput = z.infer<typeof promptTemplateInputSchema>;
 export type PromptTemplateWrite = z.input<typeof promptTemplateInputSchema>;
 export type PromptTemplate = PromptTemplateInput & { body: string; id: string; revision: number; variableSchemaVersion: number; createdAt: string; updatedAt: string };
-export const promptPreviewInputSchema = z.object({ templateId: z.string().uuid().optional(), revision: z.number().int().positive().optional(), draft: promptTemplateInputSchema.optional(), bindings: z.object({ chartId: z.string().uuid().optional(), snapshotId: z.string().uuid().optional(), meihuaDraftId: z.string().uuid().optional() }).default({}), asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), months: z.object({ startMonth: z.string().regex(/^\d{4}-\d{2}$/), count: z.number().int().min(1).max(12) }).optional(), years: z.array(z.number().int().min(1901).max(2099)).max(12).optional(), inputValues: z.record(z.union([z.string().max(30000), z.number().finite()])).default({}), question: z.string().max(30000).optional(), castingTime: castingTimeSchema.nullable().optional() });
+export const promptPreviewInputSchema = z.object({ templateId: z.string().uuid().optional(), revision: z.number().int().positive().optional(), draft: promptTemplateInputSchema.optional(), bindings: z.object({ chartId: z.string().uuid().optional(), snapshotId: z.string().uuid().optional(), meihuaDraftId: z.string().uuid().optional(), baziSnapshotId: z.string().uuid().optional() }).default({}), asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), months: z.object({ startMonth: z.string().regex(/^\d{4}-\d{2}$/), count: z.number().int().min(1).max(12) }).optional(), years: z.array(z.number().int().min(1901).max(2099)).max(12).optional(), inputValues: z.record(z.union([z.string().max(30000), z.number().finite()])).default({}), question: z.string().max(30000).optional(), castingTime: castingTimeSchema.nullable().optional() });
 export type PromptPreviewInput = z.infer<typeof promptPreviewInputSchema>;
 export type PromptPreview = { text: string; sources: string[]; fingerprint: string; coverage: Array<{ from: string; to: string; label: string }>; templateRevision: number | null; diagnostics: string[] };
 export type PromptVariable = { name: string; label: string; source: string; status: 'available' | 'planned' };

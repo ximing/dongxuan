@@ -3,14 +3,15 @@ import { NAV, ROUTES } from '@/routes';
 
 export function Layout() {
   const promptWorkspace = Boolean(useMatch('/prompts'));
+  const chartWorkspace = Boolean(useMatch('/charts/:id'));
+  const shellWidth = `${promptWorkspace ? ' prompt-shell-width' : ''}${chartWorkspace ? ' chart-shell-width' : ''}`;
   return (
     <>
       <a className="skip-link" href="#content">跳到主要内容</a>
       <header className="personal-top">
-        <div className={'personal-top-inner' + (promptWorkspace ? ' prompt-shell-width' : '')}>
+        <div className={'personal-top-inner' + shellWidth}>
           <NavLink to={ROUTES.home} className="personal-brand">
-            <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>
-            <span className="brand-name">东玄</span>
+            <img className="brand-logo" src="/brand/logo.svg" alt="东玄" width="90" height="32" />
           </NavLink>
           <nav className="personal-nav" aria-label="主导航">
             {NAV.map(([to, label]) => <NavLink key={to} to={to} end={to === ROUTES.home}>{label}</NavLink>)}
@@ -21,9 +22,9 @@ export function Layout() {
           </NavLink>
         </div>
       </header>
-      <div className={'personal-content' + (promptWorkspace ? ' prompt-shell-width' : '')} id="content" tabIndex={-1}>
+      <div className={'personal-content' + shellWidth} id="content" tabIndex={-1}>
         <Outlet />
-        <footer className="personal-footer"><span>东玄</span><span className="preview-meta">个人排盘与记录</span><span>紫微斗数 · iztro</span></footer>
+        <footer className="personal-footer"><span>东玄</span><span className="preview-meta">个人排盘与记录</span><span>紫微斗数 · 八字</span></footer>
       </div>
     </>
   );

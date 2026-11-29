@@ -9,8 +9,8 @@
 - 首页直接排盘。旁边列出已有命盘，点开就是这一张。
 - 视觉采用现代浅色：白灰底、墨色文字、少量青绿点缀，统一无衬线字体。
 - 围绕“命盘 → 运限 → 随手笔记”组织信息。称呼、关系和备注记在盘上。
-- 当前只做紫微斗数，参考 [iztro-chart 技能](/Users/ximing/.agents/skills/iztro-chart/SKILL.md)。
-- 八字、奇门保留设计占位；梅花有独立入口和原始资料表单，起卦引擎待接入。
+- 紫微斗数已支持，参考 [iztro-chart 技能](/Users/ximing/.agents/skills/iztro-chart/SKILL.md)。
+- 八字首版已在本地实现，使用独立引擎和同命盘体系切换（尚未发布）；奇门保留设计占位；梅花有独立入口和原始资料表单，起卦引擎待接入。
 - 保留宫位盘、文字盘、大限/流年/流月/流日和简单笔记。
 - 保存提示词模板，用占位符引用命盘；支持连续阳历月份自动拆流月，预览后复制给外部 Agent。站内 AI 执行留待后续。
 - 模板区分自动关联资料和本次填写项，支持当前/下一大限、多流年；真实实现支持连续 1–12 阳历月，设计稿保留 1–6 月样例。梅花完整卦例与原始起卦请求分开，缺卦象时不生成完整分析提示词。
@@ -25,6 +25,8 @@
 | [生产部署](deployment.md) | GitHub Actions 构建镜像、家庭服务器发布、数据库备份和 HTTPS 验证 |
 | [本地实现验收](implementation-validation.md) | 本地真实 API、数据库、浏览器流程与当前边界 |
 | [产品方案](product-plan.md) | 自用排盘、命盘、笔记和页面关系 |
+| [八字首版实现与验收](bazi-implementation.md) | 双体系数据模型、API、当前能力、测试与未覆盖项 |
+| [八字排盘调研与产品设计](bazi-research-and-product-plan.md) | 开源选型、时间与流派口径、多术数命盘、首版交互和准确性验收；实施状态见下文 |
 | [提示词与命盘引用](prompt-templates.md) | 模板、变量、连续月份、外部 Agent 复制及梅花扩展 |
 | [提示词交互优化提案](prompt-interaction-redesign.md) | 默认使用、独立编辑、并排预览与生成复制；附[交互演示](design/prompt-workbench.html) |
 | [提示词业务实现验收](prompt-interaction-validation.md) | 实际页面接入、草稿/预览状态、14 项回归与真实 API 浏览器验收 |

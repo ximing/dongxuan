@@ -1,4 +1,9 @@
-# 东玄
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/brand/logo-dark.svg">
+    <img src="apps/web/public/brand/logo.svg" alt="东玄" width="320">
+  </picture>
+</h1>
 
 个人排盘工具：紫微本命与运限、随手笔记、提示词模板。一张命盘就是一个人。紫微与梅花共用顶部导航；梅花目前保存原始占问和数字，起卦算法待规则确认。
 

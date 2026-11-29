@@ -1,3 +1,5 @@
+import type { BaziSnapshot } from '@dongxuan/dto';
+import { api } from '@/api/client';
 import { castingDateSchema, castingTimeFromFields, currentCastingTime, emptyPromptDocument, importLegacyPrompt, normalizePromptDocument, promptDocumentsEqual, removePromptVariable } from '@dongxuan/dto';
 import type { PromptEditorHandle } from '@/components/ui/prompt-editor-handle';
 import { Service } from '@rabjs/react';
@@ -12,7 +14,7 @@ import { copyTemplate, describeTemplate, monthRange, parseYears, readNames, temp
 
 export type LibraryTemplate = PromptTemplateInput & { id: string };
 type Mode = 'use' | 'edit';
-type Filter = 'all' | 'favorite' | 'ziwei' | 'meihua';
+type Filter = 'all' | 'favorite' | 'ziwei' | 'bazi' | 'meihua';
 const blank = (): PromptTemplateInput => ({ title: '新模板', system: 'ziwei', bodyJson: emptyPromptDocument(), inputsSchema: [], dataRequirements: [] });
 
 export class PromptsService extends Service {
@@ -33,6 +35,11 @@ export class PromptsService extends Service {
   favorites: string[] = [];
   favoriteNotice = '';
   chartId = '';
+  baziSnapshotId = '';
+  baziSource: BaziSnapshot | null = null;
+  baziSourceError = '';
+  baziSourceLoading = false;
+  _baziSourceVersion = 0;
   snapshotId = '';
   sourceSnapshot: ChartSnapshot | null = null;
   sourceLoading = false;
@@ -98,16 +105,17 @@ export class PromptsService extends Service {
   get canCopy(): boolean { return Boolean(this.preview?.text && !this.previewStale && !this.generating && !this.diagnostics.length); }
   get manualFields(): PromptField[] { return this.usage.inputsSchema.filter(field => this.uses('input.' + field.key)); }
   get needZiwei(): boolean { return this.names.some(name => name.startsWith('ziwei.') || name === 'range.label' || name === 'years.label') || (this.usage.system === 'ziwei' && this.uses('chart.title')); }
+  get needBazi(): boolean { return this.names.some(n=>n.startsWith('bazi.')) || (this.usage.system==='bazi' && this.uses('chart.title')); }
   get needProfile(): boolean { return this.names.some(name => name.startsWith('profile.')); }
   get needMeihua(): boolean { return this.names.some(name => name.startsWith('meihua.') && name !== 'meihua.time') || (this.usage.system === 'meihua' && this.uses('chart.title')); }
-  get usesMonths(): boolean { return this.uses('ziwei.months') || this.uses('range.label'); }
-  get usesYears(): boolean { return this.uses('ziwei.years') || this.uses('years.label'); }
+  get usesMonths(): boolean { return this.uses('ziwei.months') || this.uses('bazi.months') || this.uses('range.label'); }
+  get usesYears(): boolean { return this.uses('ziwei.years') || this.uses('bazi.years') || this.uses('years.label'); }
   get usesCastingTime(): boolean { return this.uses('meihua.time'); }
   get castingTime() { return castingTimeFromFields(this.castingDate, this.castingHour); }
   setCastingDate(value: string): void { this.castingDate = value; this._contextVersion += 1; this.invalidate(); }
   setCastingHour(value: string): void { this.castingHour = value; this._contextVersion += 1; this.invalidate(); }
   useCurrentCastingTime(): void { const time = currentCastingTime(); this.castingDate = time.date; this.castingHour = String(time.timeIndex); this._contextVersion += 1; this.invalidate(); }
-  get usesDate(): boolean { return this.names.some(name => ['ziwei.gender_age', 'ziwei.current', 'ziwei.decade_current', 'ziwei.decades'].includes(name)); }
+  get usesDate(): boolean { return this.names.some(name => ['bazi.current', 'ziwei.gender_age', 'ziwei.current', 'ziwei.decade_current', 'ziwei.decades'].includes(name)); }
   get rangeLabel(): string { return monthRange(this.start, this.count); }
   get usedSources(): PromptVariable[] { return this.catalog.filter(variable => this.names.includes(variable.name) && variable.source !== 'input'); }
   get editSources(): PromptVariable[] { return this.catalog.filter(variable => this.editNames.includes(variable.name) && variable.source !== 'input'); }
@@ -191,6 +199,7 @@ export class PromptsService extends Service {
     this._initialSelected = true;
   }
   defaultTemplate(system: string | null): PromptTemplate | undefined {
+    if(system === 'bazi') return this.templates.find(t=>t.system==='bazi');
     return system === 'meihua'
       ? this.templates.find(template => template.system === 'meihua' && template.title.includes('原始')) || this.templates.find(template => template.system === 'meihua')
       : this.templates.find(template => template.system === 'ziwei') || this.templates[0];
@@ -444,8 +453,23 @@ export class PromptsService extends Service {
     } catch (error) { if (version === this._sourceVersion) this.sourceError = errorMessage(error); }
     finally { if (version === this._sourceVersion) this.sourceLoading = false; }
   }
+  async loadBaziSnapshot(id:string,chartId:string|null):Promise<void>{
+    const version=++this._baziSourceVersion;this.baziSnapshotId=id;this.baziSourceLoading=true;this.baziSourceError='';this.invalidate();
+    try{
+      const source=await api<BaziSnapshot>(`/api/v2/snapshots/${id}`);
+      if(version!==this._baziSourceVersion)return;
+      if(source.system!=='bazi'||(chartId&&source.chartId!==chartId))throw Error('八字保存盘面不属于当前命盘');
+      this.baziSource=source;this.chartId=source.chartId;
+      if(source.query?.mode==='day')this.asOf=source.query.date;
+      if(source.query?.mode==='months'){this.start=source.query.startMonth;this.count=source.query.count;}
+      if(source.query?.mode==='years')this.years=source.query.years.join(', ');
+    }catch(e){if(version===this._baziSourceVersion)this.baziSourceError=errorMessage(e);}
+    finally{if(version===this._baziSourceVersion)this.baziSourceLoading=false;}
+  }
+  clearBaziBinding(){this._baziSourceVersion++;this.baziSnapshotId='';this.baziSource=null;this.baziSourceError='';this.baziSourceLoading=false;this.invalidate();}
   cancelSnapshot(): void { this._sourceVersion += 1; }
   clearSnapshotBinding(): void {
+    this.clearBaziBinding();
     this._sourceVersion += 1;
     const hadBinding = Boolean(this.snapshotId);
     this.snapshotId = ''; this.sourceSnapshot = null; this.sourceLoading = false; this.sourceError = '';
@@ -467,12 +491,12 @@ export class PromptsService extends Service {
   setStart(value: string): void { this.start = value; this.contextChanged(); }
   setCount(value: number): void { this.count = value; this.contextChanged(); }
   setYears(value: string): void { this.years = value; this.contextChanged(); }
-  contextChanged(): void { this._contextVersion += 1; if (this.snapshotId) this.clearSnapshotBinding(); else this.invalidate(); }
+  contextChanged(): void { this._contextVersion += 1; if (this.snapshotId || this.baziSnapshotId) this.clearSnapshotBinding(); else this.invalidate(); }
   setQuestion(value: string): void { this.question = value; this._contextVersion += 1; this.invalidate(); }
   setInputValue(key: string, value: string): void { this.values = { ...this.values, [key]: value }; this._contextVersion += 1; this.invalidate(); }
   validateRun(): boolean {
     const errors: Record<string, string> = {};
-    if ((this.needZiwei || this.needProfile) && !this.chartId) errors['prompt-chart'] = '请选择一张命盘。';
+    if ((this.needZiwei || this.needBazi || this.needProfile) && !this.chartId) errors['prompt-chart'] = '请选择一张命盘。';
     if (this.usesMonths && !this.rangeLabel) errors['prompt-month'] = '请选择完整的 1–12 个月范围，不能超出 1901–2099 年。';
     const years = parseYears(this.years);
     if (this.usesYears && (!years.length || years.length > 12 || years.some(year => !Number.isInteger(year) || year < 1901 || year > 2099))) errors['prompt-years'] = '请输入 1–12 个 1901–2099 年之间的流年。';
@@ -486,7 +510,7 @@ export class PromptsService extends Service {
     }
     this.fieldErrors = errors; this.diagnostics = [];
     if (this.needMeihua) this.diagnostics.push('完整梅花卦象尚未接入，暂时无法生成。可以改用“梅花原始起卦请求”提交问题和数字。');
-    if (this.names.some(name => name.startsWith('bazi.'))) this.diagnostics.push('独立八字命盘尚未接入，不能用紫微四柱替代。');
+    if(this.needBazi && (this.baziSourceLoading || this.baziSourceError)) this.diagnostics.push(this.baziSourceError || '八字保存资料正在载入');
     if (this.needZiwei && (this.sourceLoading || (this.snapshotId && !this.sourceSnapshot))) this.diagnostics.push(this.sourceError || '保存视图尚未载入，请重试或改用基础命盘。');
     this.focusTarget = Object.keys(errors)[0] || 'prompt-run-errors';
     if (Object.keys(errors).length || this.diagnostics.length) { this.mobileView = 'fill'; this.validationVersion += 1; return false; }
@@ -501,7 +525,8 @@ export class PromptsService extends Service {
       const result = await createPromptPreview({
         templateId: template.id, revision: template.revision,
         bindings: {
-          ...((this.needZiwei || this.needProfile) && this.chartId ? { chartId: this.chartId } : {}),
+          ...((this.needZiwei || this.needBazi || this.needProfile) && this.chartId ? { chartId: this.chartId } : {}),
+          ...(this.needBazi && this.baziSnapshotId ? {baziSnapshotId:this.baziSnapshotId} : {}),
           ...(this.needZiwei && this.snapshotId ? { snapshotId: this.snapshotId } : {}),
           ...(this.meihua && (template.system === 'meihua' || this.usesCastingTime) ? { meihuaDraftId: this.meihua.id } : {}),
         },
@@ -534,6 +559,7 @@ export class PromptsService extends Service {
     if (!success && !generated) this.selectTextVersion += 1;
   }
   dispose(): void {
+    this._baziSourceVersion++;
     this.templateNavigation = null;
     this._bootVersion += 1; this._templatesVersion += 1; this._draftVersion += 1; this._sourceVersion += 1; this._requestVersion += 1; this._copyVersion += 1;
   }

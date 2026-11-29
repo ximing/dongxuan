@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { ChartList } from '@/components/chart-list';
 import { Empty, ErrorBanner, PageHeading } from '@/components/chrome';
 import { Pagination } from '@/components/pagination';
-import { Button, ButtonLink, Input } from '@/components/ui';
+import { Button, ButtonLink, Input, Select } from '@/components/ui';
 import { ChartsService } from './charts.service';
 
 const ChartsContent = observer(function ChartsContent() {
@@ -20,6 +20,7 @@ const ChartsContent = observer(function ChartsContent() {
       <ErrorBanner error={charts.error} />
       <div className="toolbar">
         <Input className="text-input" aria-label="搜索称呼或关系" placeholder="搜索称呼或关系" value={service.search} onChange={(event) => service.setSearch(event.target.value)} />
+        <Select aria-label="命盘体系" value={service.system} onValueChange={value => service.setSystem(value)} options={[{value:'',label:'全部体系'},{value:'ziwei',label:'含紫微斗数'},{value:'bazi',label:'含八字'}]} />
         <div className="filter-tabs">
           {[['all', '全部'], ['archived', '已归档']].map(([value, label]) => (
             <Button key={value} className={service.filter === value ? 'active' : ''} onClick={() => service.setFilter(value)}>{label}</Button>

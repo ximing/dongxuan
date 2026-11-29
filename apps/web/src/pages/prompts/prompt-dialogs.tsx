@@ -13,7 +13,7 @@ export const PromptDialogs = observer(function PromptDialogs() {
       <form onSubmit={event => { event.preventDefault(); service.createDraft(); }}>
         <label className="field" htmlFor="prompt-new-title"><span>模板名称</span><Input ref={name} id="prompt-new-title" required maxLength={80} placeholder="例如：年度回顾" value={service.newTitle} onChange={event => service.setNewTitle(event.target.value)} /></label>
         <fieldset className="prompt-radio-field"><legend>适用术数</legend><div>
-          {(['ziwei', 'meihua'] as const).map(system => <label key={system}><Radio name="prompt-new-system" checked={service.newSystem === system} onChange={() => service.setNewSystem(system)} />{system === 'ziwei' ? '紫微斗数' : '梅花易数'}</label>)}
+          {(['ziwei', 'bazi', 'meihua'] as const).map(system => <label key={system}><Radio name="prompt-new-system" checked={service.newSystem === system} onChange={() => service.setNewSystem(system)} />{system === 'ziwei' ? '紫微斗数' : system === 'bazi' ? '八字' : '梅花易数'}</label>)}
         </div></fieldset>
         <fieldset className="prompt-radio-field"><legend>从哪里开始</legend><div>
           <label><Radio name="prompt-new-base" checked={service.newBase === 'blank'} onChange={() => service.setNewBase('blank')} />空白模板</label>

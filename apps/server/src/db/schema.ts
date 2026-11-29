@@ -37,6 +37,7 @@ export const charts = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     title: varchar('title', { length: 64 }).notNull(),
+    birthProfile: jsonb('birth_profile'),
     relation: varchar('relation', { length: 32 }),
     remark: text('remark'),
     system: varchar('system', { length: 16 }).notNull().default('ziwei'),
@@ -62,6 +63,7 @@ export type ChartRow = typeof charts.$inferSelect;
 // Versioned SQL migration is authoritative for composite ownership FKs, checks,
 // the partial base-snapshot index and the legacy-writer barrier.
 export const chartSnapshots = pgTable('chart_snapshots', {
+  system: varchar('system', {length:16}).notNull().default('ziwei'), isCurrent: boolean('is_current').notNull().default(true), stale: boolean('stale').notNull().default(false),
   id: uuid('id').primaryKey().defaultRandom(),
   chartId: uuid('chart_id').notNull(), userId: uuid('user_id').notNull(),
   kind: varchar('kind', {length: 8}).notNull(), baseSnapshotId: uuid('base_snapshot_id'),

@@ -42,7 +42,8 @@ export class ChartService extends Service {
   snapshotLoading = false;
 
   get base() {
-    return this.chart?.baseSnapshot ?? null;
+    const base=this.chart?.baseSnapshot;
+    return base && this.saved ? {...base,input:this.saved.input,result:this.saved.result.natal,text:this.saved.result.natal.text} : base ?? null;
   }
 
   get viewResult() {
@@ -178,8 +179,9 @@ export class ChartService extends Service {
     return day[level];
   }
 
-  async open(id: string): Promise<void> {
+  async open(id: string, initialChart?: ChartRecord): Promise<void> {
     const version = ++this._openVersion;
+    const cached = initialChart?.id === id ? initialChart : null;
     this.invalidate();
     this._periodVersion += 1;
     this.flowOptions = null;
@@ -187,13 +189,13 @@ export class ChartService extends Service {
     this.childhoodDate = '';
     this.level = 'natal';
     this.date = today();
-    this.chart = null;
+    this.chart = cached;
     this.preview = null;
     this.saved = null;
     this.error = '';
     this.views.reload(`/api/v2/charts/${id}/views`);
     try {
-      const chart = await getChart(id);
+      const chart = cached ?? await getChart(id);
       if (version !== this._openVersion) return;
       this.chart = chart;
       this.newTitle = chart.title;
@@ -311,7 +313,7 @@ export class ChartService extends Service {
       return;
     }
     if (mode !== 'birth') return;
-    const input = this.chart.baseSnapshot?.input;
+    const input = this.chart.birthProfile ?? this.chart.baseSnapshot?.input;
     this.birthDraft = {
       calendar: this.chart.calendar,
       date: this.chart.date,
@@ -406,7 +408,7 @@ export class ChartService extends Service {
     this.pending = true;
     this.error = '';
     try {
-      this.chart = await reviseChart(chart.id, { ...birth, title: chart.title, calendar: birth.calendar || 'solar', system: 'ziwei' });
+      this.chart = await reviseChart(chart.id, { ...birth, title: chart.title, calendar: birth.calendar || 'solar', system: 'ziwei', revision: chart.revision });
       this.menuMode = '';
       this.invalidate();
       this.selectedStartAge = undefined;

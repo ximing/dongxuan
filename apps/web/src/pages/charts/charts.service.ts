@@ -6,9 +6,10 @@ export class ChartsService extends Service {
   charts = new PagedList<ChartRecordSummary>();
   search = '';
   filter = 'all';
+  system = '';
 
   get path(): string {
-    return `/api/v2/charts?search=${encodeURIComponent(this.search)}&archived=${this.filter === 'archived'}`;
+    return `/api/v2/charts?search=${encodeURIComponent(this.search)}&archived=${this.filter === 'archived'}${this.system ? `&system=${this.system}` : ''}`;
   }
 
   load(): void {
@@ -19,6 +20,8 @@ export class ChartsService extends Service {
     this.search = value;
     this.charts.reload(this.path);
   }
+
+  setSystem(value: string): void { this.system = value; this.load(); }
 
   setFilter(value: string): void {
     this.filter = value;
