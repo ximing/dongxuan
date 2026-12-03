@@ -106,6 +106,56 @@
 .bazi-decade strong { font: 500 23px/1.3 "Songti SC", "STSong", serif; }
 .bazi-decade small { margin-top: 6px; color: var(--muted); font-size: 10px; white-space: nowrap; }
 
+/* 大运—流年—流月联动与干支结构。 */
+.bazi-subtimeline { margin: -8px 0 20px; padding: 0 22px 20px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; background: var(--surface); }
+.bazi-timeline-level { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.bazi-timeline-level + .bazi-timeline-level { margin-top: 18px; }
+.bazi-timeline-label>span { display: block; margin-bottom: 4px; color: var(--accent); font-size: 10px; }
+.bazi-timeline-label h3 { font-size: 12px; font-weight: 500; }
+.bazi-timeline-label small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.bazi-timeline-options { display: grid; grid-template-columns: repeat(6, minmax(54px, 1fr)); gap: 6px; }
+.bazi-timeline-options.months { grid-template-columns: repeat(12, minmax(42px, 1fr)); }
+.bazi-timeline-options .ui-button { min-width: 0; padding: 7px 5px; border: 1px solid var(--line); border-radius: 5px; background: #fbfdfc; font-size: 11px; font-variant-numeric: tabular-nums; }
+.bazi-timeline-options .ui-button:hover { background: #f0f6f2; }
+.bazi-timeline-options .ui-button.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.bazi-relations { margin: 14px 0 0; padding: 14px 16px; border: 1px solid #e0e9e3; border-radius: 7px; background: #fbfdfc; }
+.bazi-board>.bazi-relations { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.bazi-relations-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bazi-relations-heading h3 { font-size: 12px; font-weight: 500; }
+.bazi-relations-heading .tag, .bazi-relations li>.tag { font-size: 10px; }
+.bazi-relations ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 16px; margin: 12px 0 0; padding: 0; list-style: none; }
+.bazi-relations li { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.bazi-relations li>.tag { flex: none; margin-top: 1px; }
+.bazi-relations .tag.muted { opacity: .7; }
+.bazi-relations li>p { min-width: 0; color: #4f6157; font-size: 11px; line-height: 1.7; }
+.bazi-relations>small { display: block; margin-top: 10px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.bazi-relations-empty { margin-top: 10px; color: var(--muted); font-size: 11px; }
+.bazi-segment-details { margin-top: 12px; }
+.bazi-segment-details>.ui-disclosure-trigger { color: var(--accent); font-size: 11px; }
+.bazi-luck-pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.bazi-luck-pillar { min-width: 0; padding: 13px; border: 1px solid #dfe9e2; border-radius: 7px; background: #fbfdfc; }
+.bazi-luck-pillar.decade { background: #f3f7f5; }
+.bazi-luck-pillar.year { background: #f7f8f2; }
+.bazi-luck-pillar.month { background: #f5f7f8; }
+.bazi-luck-pillar-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bazi-luck-pillar-title h4 { font-size: 11px; font-weight: 500; }
+.bazi-luck-pillar-title span { color: var(--muted); font-size: 10px; }
+.bazi-luck-pillar-stems { display: flex; justify-content: center; gap: 10px; margin: 10px 0; }
+.bazi-luck-pillar-stems strong { font: 500 32px/1.25 "Songti SC", "STSong", serif; }
+.bazi-luck-pillar-hidden { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 9px; }
+.bazi-luck-pillar-hidden>span { display: flex; gap: 4px; align-items: baseline; }
+.bazi-luck-pillar-hidden b { font-size: 11px; font-weight: 500; }
+.bazi-luck-pillar-hidden small { color: var(--muted); font-size: 9px; }
+.bazi-luck-pillar-details { margin-top: 10px; padding-top: 8px; border-top: 1px solid #e5ece7; }
+.bazi-luck-pillar-details>.ui-disclosure-trigger { color: var(--muted); font-size: 10px; }
+.bazi-luck-pillar-details dl { display: grid; gap: 4px; margin-top: 8px; }
+.bazi-luck-pillar-details dl>div { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; }
+.bazi-luck-pillar-details dt { color: var(--muted); }
+.bazi-luck-pillar-details dd { margin: 0; text-align: right; }
+.bazi-luck-pillar.empty { display: grid; place-content: center; gap: 8px; color: var(--muted); text-align: center; }
+.bazi-luck-pillar.empty strong { font-size: 13px; font-weight: 500; }
+.bazi-legacy-segment { margin-top: 8px; color: var(--muted); font-size: 10px; }
+
 /* 运势区间、保存视图与笔记。 */
 .bazi-results { padding: 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .bazi-segments { margin: 20px 0 12px; padding: 0; list-style: none; }
@@ -128,6 +178,7 @@
 .focus-mode .bazi-page .ui-action-menu-trigger, .focus-mode .bazi-source { display: none; }
 
 @media (max-width: 900px) {
+  .bazi-timeline-options.months { grid-template-columns: repeat(6, minmax(42px, 1fr)); }
   .bazi-workspace { padding: 12px; }
   .bazi-workspace-main { flex-direction: column; align-items: stretch; gap: 12px; }
   .bazi-workspace .chart-layer-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -137,6 +188,12 @@
 }
 
 @media (max-width: 760px) {
+  .bazi-subtimeline { padding: 0 16px 16px; }
+  .bazi-timeline-level { grid-template-columns: 1fr; gap: 10px; }
+  .bazi-timeline-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bazi-relations ul { grid-template-columns: 1fr; }
+  .bazi-luck-pillars { grid-template-columns: 1fr; }
+  .bazi-luck-pillar-stems strong { font-size: 36px; }
   .bazi-page-heading { flex-direction: column; align-items: flex-start; gap: 12px; }
   .bazi-cast-layout { grid-template-columns: minmax(0, 1fr); }
   .bazi-cast-form .cast-fields>.field { grid-template-columns: 88px minmax(0, 1fr); }

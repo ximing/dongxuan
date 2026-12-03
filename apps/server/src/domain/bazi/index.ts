@@ -2,8 +2,10 @@ import { createHash } from 'node:crypto';
 import { Solar, Lunar } from 'lunar-typescript';
 import { baziInputSchema, baziQuerySchema, type BaziInput, type BaziNatalResult, type BaziPillar, type BaziQuery, type BaziViewResult, type BaziSegment, type SystemCapability } from '@dongxuan/dto';
 import { AppError } from '../../errors.js';
+import { createLuckPillar } from './pillars.js';
+import { createBaziRelations } from './relations.js';
 
-export const BAZI_ENGINE = { engine: 'lunar-typescript', engineVersion: '1.8.7', calendarVersion: 'lunar-typescript@1.8.7', adapterVersion: 'bazi-v1', textVersion: 'bazi-text-v1', referenceSha256: createHash('sha256').update('bazi-v1:utc8:minute:sect:jie:decade-calendar-years-clamp').digest('hex') };
+export const BAZI_ENGINE = { engine: 'lunar-typescript', engineVersion: '1.8.7', calendarVersion: 'lunar-typescript@1.8.7', adapterVersion: 'bazi-v2', textVersion: 'bazi-text-v2', referenceSha256: createHash('sha256').update('bazi-v2:utc8:minute:sect:jie:decade-calendar-years-clamp:luck-pillars:relations').digest('hex') };
 export const BAZI_CAPABILITY: SystemCapability = { id: 'bazi', name: '八字', status: 'available', calculation: true, birthDateRange: { from: '1901-01-01', to: '2099-12-31' }, targetDateRange: { from: '1901-01-01', to: '2099-12-31' } };
 const fail = (message: string): never => { throw AppError.of(400, 'VALIDATION', message); };
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -58,7 +60,7 @@ export function createBaziNatal(raw: BaziInput): BaziNatalResult {
   const result: BaziNatalResult = {
     system: 'bazi', birthSolarDate: solar.toYmd(), birthTime: stamp(solar), lunarDate: lunar.toString(),
     timeIndex: solar.getHour() === 0 ? 0 : Math.floor((solar.getHour() * 60 + solar.getMinute() + 60) / 120),
-    pillars, dayMaster: ec.getDayGan(),
+    pillars, dayMaster: ec.getDayGan(), relations: createBaziRelations(pillars.map(pillar => ({ ...pillar, layer: 'natal' as const }))),
     rules: { yearBoundary: 'lichun', monthBoundary: 'jie', timeStandard: 'UTC+08:00', solarTime: false, precision: 'minute', daySect: input.daySect, yunSect: input.yunSect },
     engineMeta: { ...BAZI_ENGINE },
     yun: { forward: yun.isForward(), years: yun.getStartYear(), months: yun.getStartMonth(), days: yun.getStartDay(), hours: yun.getStartHour(), start: stamp(start), term: term.getName(), termTime: stamp(term.getSolar()) },
@@ -69,6 +71,7 @@ export function createBaziNatal(raw: BaziInput): BaziNatalResult {
     `计算时间：${result.birthTime}；分钟输入按 :00 计算；标准时间 UTC+08:00，未作真太阳时修正`,
     `立春换年 · 节令换月 · ${input.daySect === 1 ? '晚子日柱归次日' : '晚子日柱归当日、时柱按次日'} · 起运算法 ${input.yunSect}`,
     ...pillars.map(p => `${p.name} ${p.ganZhi} · ${p.shiShen} · 五行 ${p.wuXing}；藏干 ${p.hidden.map(g => g.gan + ' ' + g.shiShen).join('、')}；纳音 ${p.naYin}；十二长生 ${p.diShi}；旬空 ${p.xunKong}`),
+    `本命关系（仅列结构，不推断合化或吉凶）：${result.relations.length ? result.relations.map(item => item.label).join('；') : '无'}`,
     `${yun.isForward() ? '顺排' : '逆排'}；所取节令 ${result.yun.term} ${result.yun.termTime}`,
     `出生后 ${result.yun.years}年${result.yun.months}月${result.yun.days}日${result.yun.hours}小时起运；交运 ${result.yun.start}（按所填钟点推算）`,
     ...result.decades.map(d => `大运 ${d.ganZhi}：[${d.from}, ${d.to})`),
@@ -108,12 +111,26 @@ export function createBaziView(input: BaziInput, raw: BaziQuery): BaziViewResult
     for (let i = 0; i < times.length - 1; i++) {
       const at = times[i], ec = solarAt(at).getLunar().getEightChar();
       const d = natal.decades.find(d => ms(d.from) <= at && at < ms(d.to));
-      const next: BaziSegment = { from: stamp(solarAt(at)), to: stamp(solarAt(times[i + 1])), year: ec.getYear(), month: ec.getMonth(), decade: d?.ganZhi ?? '未交大运', decadeIndex: d?.index ?? null };
+      const yearPillar = createLuckPillar('流年', ec.getYear(), natal.dayMaster);
+      const monthPillar = createLuckPillar('流月', ec.getMonth(), natal.dayMaster);
+      const decadePillar = d ? createLuckPillar('大运', d.ganZhi, natal.dayMaster) : null;
+      const dynamicPillars = [decadePillar && { ...decadePillar, layer: 'decade' as const }, { ...yearPillar, layer: 'year' as const }, { ...monthPillar, layer: 'month' as const }].filter((pillar): pillar is NonNullable<typeof pillar> => Boolean(pillar));
+      const relations = createBaziRelations([
+        ...natal.pillars.map(pillar => ({ ...pillar, layer: 'natal' as const })),
+        ...dynamicPillars,
+      ]).filter(item => item.members.some(member => member.layer !== 'natal'));
+      const next: BaziSegment = {
+        from: stamp(solarAt(at)), to: stamp(solarAt(times[i + 1])), year: ec.getYear(), month: ec.getMonth(), decade: d?.ganZhi ?? '未交大运', decadeIndex: d?.index ?? null,
+        yearPillar, monthPillar, decadePillar, relations,
+      };
       const prev = segments.at(-1);
       if (prev && prev.to === next.from && prev.year === next.year && prev.month === next.month && prev.decadeIndex === next.decadeIndex) prev.to = next.to;
       else segments.push(next);
     }
   }
-  const text = natal.text + '\n\n八字运势（左闭右开区间；立春流年、节令流月）\n' + segments.map(s => `[${s.from}, ${s.to}) 大运：${s.decade}；流年：${s.year}；流月：${s.month}`).join('\n');
+  const text = natal.text + '\n\n八字运势（左闭右开区间；立春流年、节令流月）\n' + segments.map(s => {
+    const luck = [s.decadePillar, s.yearPillar, s.monthPillar].filter((pillar): pillar is NonNullable<typeof pillar> => Boolean(pillar));
+    return `[${s.from}, ${s.to})\n${luck.map(pillar => `${pillar.name} ${pillar.ganZhi} · ${pillar.shiShen} · 五行 ${pillar.wuXing}；藏干 ${pillar.hidden.map(item => item.gan + ' ' + item.shiShen).join('、')}；纳音 ${pillar.naYin}；十二长生 ${pillar.diShi}；旬空 ${pillar.xunKong}`).join('\n')}\n运限关系（本命与各层运限；仅列结构）：${s.relations.length ? s.relations.map(item => item.label).join('；') : '无'}`;
+  }).join('\n');
   return { system: 'bazi', query, natal, segments, text, engineMeta: { ...BAZI_ENGINE } };
 }

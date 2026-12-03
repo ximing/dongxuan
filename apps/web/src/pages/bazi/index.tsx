@@ -9,6 +9,7 @@ import { Notes } from '@/components/notes';
 import { Pagination } from '@/components/pagination';
 import { ActionMenu, Button, ButtonLink, Checkbox, DatePicker, Disclosure, Input, MonthPicker, Select, Textarea } from '@/components/ui';
 import { BaziService } from './bazi.service';
+import { LuckSubtimeline, RelationList, SegmentDetails } from './luck-panels';
 
 const READING_TABS = [['board', '四柱盘'], ['text', '文字盘'], ['views', '已保存视图'], ['notes', '随手记']];
 const MODES = [['natal', '本命'], ['decade', '大运'], ['years', '流年'], ['months', '流月'], ['day', '指定日定位']] as const;
@@ -43,6 +44,7 @@ function NatalBoard({ natal }: { natal: BaziNatalResult }) {
         </dl>
       </section>)}</div>
     </Disclosure>
+    <RelationList title="本命干支关系" relations={natal.relations ?? []} />
   </section>;
 }
 
@@ -67,8 +69,8 @@ function LuckSection({ natal, mode, activeDecade, onSelect }: {
     </Disclosure>
     <div className="bazi-decades" aria-label="大运列表">{natal.decades.map(decade => <Button
       key={decade.index}
-      className={mode === 'decade' && activeDecade === decade.index ? 'bazi-decade active' : 'bazi-decade'}
-      aria-pressed={mode === 'decade' && activeDecade === decade.index}
+      className={mode !== 'natal' && mode !== 'day' && activeDecade === decade.index ? 'bazi-decade active' : 'bazi-decade'}
+      aria-pressed={mode !== 'natal' && mode !== 'day' && activeDecade === decade.index}
       onClick={() => onSelect(decade.index)}
     >
       <strong>{decade.ganZhi}</strong>
@@ -90,6 +92,7 @@ function FortuneResult({ result }: { result: BaziViewResult }) {
         <span>流月 {segment.month}</span>
       </div>
       <p><time dateTime={segment.from}>{formatTime(segment.from)}</time><span>至</span><time dateTime={segment.to}>{formatTime(segment.to)}</time><small>不含结束时刻</small></p>
+      <SegmentDetails segment={segment} expanded={result.segments.length <= 2} />
     </li>)}</ol> : <Empty title="这个时间范围没有可展示的区间" />}
     <p className="field-note">时间均为 UTC+08:00，区间左闭右开。</p>
   </section>;
@@ -220,7 +223,9 @@ const BaziContent = observer(function BaziContent({ ziweiSetup = false, initialC
 
         {s.tab === 'text' ? <section className="text-sheet bazi-text-sheet"><div className="text-top"><div><h2>八字文字盘</h2><p>当前阅读层级：{MODES.find(([value]) => value === s.mode)?.[1]}</p></div><CopyButton text={s.text} disabled={s.pending} /></div><pre>{s.text}</pre></section> : <>
           <NatalBoard natal={natal} />
-          <LuckSection natal={natal} mode={s.mode} activeDecade={s.decade} onSelect={index => { setMode('decade'); s.decade = index; }} />
+          <LuckSection natal={natal} mode={s.mode} activeDecade={s.decade} onSelect={index => { clear(); s.selectDecade(index); }} />
+          <LuckSubtimeline natal={natal} mode={s.mode} activeDecade={s.decade} activeYear={s.year} activeMonth={s.start} disabled={s.pending || s.stale}
+            onSelectYear={year => { clear(); void s.selectYear(year); }} onSelectMonth={month => { clear(); void s.selectMonth(month); }} />
           {s.result ? <FortuneResult result={s.result} /> : s.mode !== 'natal' ? <p className="bazi-result-placeholder">选择时间后点击“查看运势”，计算结果会显示在这里。</p> : null}
         </>}
         <Disclosure className="bazi-source" summary={<><span>本盘资料与规则</span><small>{formatTime(natal.birthTime)} · UTC+08:00</small></>}>

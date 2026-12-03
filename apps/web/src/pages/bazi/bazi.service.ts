@@ -44,13 +44,15 @@ export class BaziService extends Service {
         this.birth={...(chart.birthProfile ?? chart.baziBaseSnapshot?.input ?? chart.baseSnapshot?.input ?? chart)};
         this.daySect=chart.baziBaseSnapshot?.input.daySect ?? 1; this.yunSect=chart.baziBaseSnapshot?.input.yunSect ?? 2;
         this.standardConfirmed=Boolean(chart.baziBaseSnapshot && !this.stale);
+        const now=Date.now(),currentDecade=chart.baziBaseSnapshot?.result.decades.find(decade=>Date.parse(decade.from)<=now&&now<Date.parse(decade.to));
+        if(currentDecade)this.decade=currentDecade.index;
         this.views.reload(`/api/v2/charts/${id}/views?system=bazi`);
         if(snapshot) {
           const saved=await api<BaziSnapshot>(`/api/v2/snapshots/${snapshot}`);
           if(v!==this._version) return;
           if(saved.system!=='bazi'||saved.chartId!==id) throw Error('保存盘面不属于当前八字命盘');
           this.saved=saved;
-          if(saved.kind==='view') this.useQuery(saved.query);
+          if(saved.kind==='view') {this.useQuery(saved.query);const decadeIndex=saved.result.segments[0]?.decadeIndex;if(decadeIndex)this.decade=decadeIndex;}
         }
       } else {
         const charts=await listAllCharts(); if(v===this._version) this.charts=charts;
@@ -63,6 +65,23 @@ export class BaziService extends Service {
   useQuery(q:BaziQuery){this.mode=q.mode;if(q.mode==='day')this.date=q.date;if(q.mode==='months'){this.start=q.startMonth;this.count=q.count;}if(q.mode==='years')this.year=q.years[0];if(q.mode==='decade')this.decade=q.index;}
   invalidate(){this._version++;this.preview=null;this.saved=null;this.pending=false;this.error='';}
   setMode(mode:typeof this.mode){this.invalidate();this.mode=mode;}
+  selectDecade(index:number){
+    this.invalidate();this.mode='decade';this.decade=index;
+    const decade=this.natal?.decades.find(item=>item.index===index);
+    if(decade){
+      const first=Number(decade.from.slice(0,4)),last=Number(decade.to.slice(0,4));
+      this.year=Math.min(last,Math.max(first,this.year));
+      this.start=`${this.year}-${this.start.slice(5,7)}`;
+    }
+  }
+  async selectYear(year:number){
+    this.invalidate();this.mode='years';this.year=year;this.start=`${year}-${this.start.slice(5,7)}`;
+    await this.calculate();
+  }
+  async selectMonth(month:string){
+    this.invalidate();this.mode='months';this.start=month;this.count=1;this.year=Number(month.slice(0,4));
+    await this.calculate();
+  }
   edit(){this.editing=true;this.saved=null;this.preview=null;}
   async cast():Promise<string|null> {
     if(this._busy)return null;

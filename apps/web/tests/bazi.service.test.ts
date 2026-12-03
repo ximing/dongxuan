@@ -33,3 +33,13 @@ test('体系切换复用当前命盘，不重复请求详情',async()=>{
  assert.equal(s.chart?.id,current.id);assert.equal(s.title,'合成盘');assert.equal(s.loading,false);
  assert.equal(urls.some(url=>url.endsWith('/api/v2/charts/chart-one')),false);
 });
+test('大运时间轴只选择区间并把流年流月查询交给服务端',async()=>{
+ const s=new BaziService(),bodies:unknown[]=[];
+ s.chart={id:'one',baziBaseSnapshot:{result:{decades:[{index:3,ganZhi:'甲子',from:'2020-06-01T00:00:00+08:00',to:'2030-06-01T00:00:00+08:00'}]}}} as ChartRecord;
+ s.year=2098;s.start='2098-05';s.selectDecade(3);
+ assert.equal(s.mode,'decade');assert.equal(s.decade,3);assert.equal(s.year,2030);assert.equal(s.start,'2030-05');
+ globalThis.fetch=async(_url,init)=>{bodies.push(JSON.parse(String(init?.body)));return json({previewToken:'next',result:{natal:{},segments:[]}});};
+ await s.selectYear(2027);assert.equal(s.mode,'years');assert.equal(s.start,'2027-05');
+ await s.selectMonth('2027-08');assert.equal(s.mode,'months');assert.equal(s.count,1);
+ assert.deepEqual(bodies,[{mode:'years',years:[2027]},{mode:'months',startMonth:'2027-08',count:1}]);
+});

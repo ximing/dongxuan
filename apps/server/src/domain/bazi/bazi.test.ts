@@ -53,4 +53,15 @@ describe('八字规则与边界',()=>{
     expect(()=>createBaziView(input,{mode:'months',startMonth:'1992-01',count:2})).toThrow();
     expect(()=>createBaziView(input,{mode:'months',startMonth:'2099-12',count:2})).toThrow();
   });
+  it('运限柱使用本命日主并返回完整字段和结构关系',()=>{
+    const natal=createBaziNatal(input),r=createBaziView(input,{mode:'months',startMonth:'2024-02',count:1});
+    expect(natal.dayMaster).toBe('戊');
+    expect(r.segments.map(s=>s.yearPillar.shiShen)).toEqual(['正财','七杀']);
+    expect(r.segments.map(s=>s.monthPillar.shiShen)).toEqual(['正官','偏印']);
+    expect(r.segments[1].yearPillar).toMatchObject({name:'流年',ganZhi:'甲辰',naYin:'覆灯火',xunKong:'寅卯'});
+    expect(r.segments[1].monthPillar.hidden.map(item=>item.gan)).toEqual(['甲','丙','戊']);
+    expect(r.segments[1].decadePillar?.name).toBe('大运');
+    expect(r.segments[1].relations.every(item=>item.members.some(member=>member.layer!=='natal'))).toBe(true);
+    expect(r.text).toContain('运限关系（本命与各层运限；仅列结构）');
+  });
 });
