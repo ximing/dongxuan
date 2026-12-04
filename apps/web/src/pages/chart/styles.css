@@ -76,17 +76,17 @@
 .flow-stars { display: flex; flex-wrap: wrap; gap: 3px 6px; }
 .flow-stars>span { margin-right: 2px; color: var(--muted); font-size: 9px; }
 
-/* 中宫是整页唯一的大色块，集中说明这张盘是谁。 */
-.board-center { grid-area: center; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 26px 24px; background: #183d32; color: #f4f7f2; text-align: center; }
-.center-mark { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; color: #a9c9b9; font-size: 11px; }
-.center-mark small { padding: 1px 6px; border: 1px solid #ffffff2b; border-radius: 3px; color: #d8e8df; font-size: 10px; }
-.board-center h2 { max-width: 100%; color: #fffdf7; font: 600 25px/1.4 "Songti SC", "STSong", serif; overflow-wrap: anywhere; }
-.center-profile { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 16px; margin-top: 7px; color: #c4d8cd; font-size: 12px; }
-.center-birth { display: grid; gap: 6px; width: min(100%, 350px); margin-top: 18px; padding-top: 15px; border-top: 1px solid #ffffff26; }
+/* 中宫用浅纸色承接资料，和周围宫位保持轻柔的层次。 */
+.board-center { grid-area: center; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 26px 24px; background: #f2f6ef; box-shadow: inset 0 0 0 1px #e0eadf; color: #293d32; text-align: center; }
+.center-mark { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; color: #547664; font-size: 11px; }
+.center-mark small { padding: 1px 6px; border: 1px solid #c9dfcf; border-radius: 3px; background: #e7f0e7; color: #426a50; font-size: 10px; }
+.board-center h2 { max-width: 100%; color: #223d2e; font: 600 25px/1.4 "Songti SC", "STSong", serif; overflow-wrap: anywhere; }
+.center-profile { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 16px; margin-top: 7px; color: #526c5b; font-size: 12px; }
+.center-birth { display: grid; gap: 6px; width: min(100%, 350px); margin-top: 18px; padding-top: 15px; border-top: 1px solid #d4e2d4; }
 .center-birth>div { display: flex; justify-content: space-between; gap: 16px; font-size: 12px; line-height: 1.7; }
-.center-birth dt { flex: none; color: #9dbbaa; }
-.center-birth dd { margin: 0; color: #eef4ef; text-align: right; }
-.board-center .center-detail { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px 18px; margin-top: 16px; color: #a9c9b9; font-size: 11px; }
+.center-birth dt { flex: none; color: #637d6d; }
+.center-birth dd { margin: 0; color: #293d32; text-align: right; }
+.board-center .center-detail { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px 18px; margin-top: 16px; color: #607c68; font-size: 11px; }
 
 /* 宫位详情与排盘依据。 */
 .palace-detail { margin-top: 14px; padding: 18px 20px; border: 1px solid #c5d9cc; border-radius: 8px; background: #fbfdfc; }
