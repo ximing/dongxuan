@@ -9,6 +9,7 @@ import { Notes } from '@/components/notes';
 import { Pagination } from '@/components/pagination';
 import { ActionMenu, Button, ButtonLink, Checkbox, DatePicker, Disclosure, Input, MonthPicker, Select, Textarea } from '@/components/ui';
 import { BaziService } from './bazi.service';
+import { ElementLegend, ElementRun, GanZhi, GanZhiRun } from './ganzhi';
 import { LuckSubtimeline, RelationList, SegmentDetails } from './luck-panels';
 
 const READING_TABS = [['board', '四柱盘'], ['text', '文字盘'], ['views', '已保存视图'], ['notes', '随手记']];
@@ -21,14 +22,18 @@ function formatTime(value: string) {
 
 function NatalBoard({ natal }: { natal: BaziNatalResult }) {
   return <section className="bazi-board" aria-label="八字四柱">
+    <ElementLegend />
     <div className="bazi-board-scroll">
       <table>
         <thead><tr>{natal.pillars.map(pillar => <th key={pillar.name} className={pillar.name === '日柱' ? 'day-master' : ''} scope="col">{pillar.name}</th>)}</tr></thead>
         <tbody>
           <tr className="bazi-ten-gods">{natal.pillars.map(pillar => <td key={pillar.name} className={pillar.name === '日柱' ? 'day-master' : ''}>{pillar.shiShen}</td>)}</tr>
-          <tr className="bazi-stems">{natal.pillars.map(pillar => <td key={pillar.name} className={pillar.name === '日柱' ? 'day-master' : ''}><strong>{pillar.gan}</strong><strong>{pillar.zhi}</strong></td>)}</tr>
+          <tr className="bazi-stems">{natal.pillars.map(pillar => <td key={pillar.name} className={pillar.name === '日柱' ? 'day-master' : ''}>
+            <GanZhi char={pillar.gan} size="lg" />
+            <GanZhi char={pillar.zhi} size="lg" />
+          </td>)}</tr>
           <tr className="bazi-hidden">{natal.pillars.map(pillar => <td key={pillar.name} className={pillar.name === '日柱' ? 'day-master' : ''}>
-            {pillar.hidden.map(item => <span key={item.gan}><b>{item.gan}</b><small>{item.shiShen}</small></span>)}
+            {pillar.hidden.map(item => <span key={item.gan}><GanZhi char={item.gan} size="sm" /><small>{item.shiShen}</small></span>)}
           </td>)}</tr>
         </tbody>
       </table>
@@ -37,10 +42,10 @@ function NatalBoard({ natal }: { natal: BaziNatalResult }) {
       <div className="bazi-extra-grid">{natal.pillars.map(pillar => <section key={pillar.name}>
         <h3>{pillar.name}</h3>
         <dl>
-          <div><dt>纳音</dt><dd>{pillar.naYin}</dd></div>
-          <div><dt>五行</dt><dd>{pillar.wuXing}</dd></div>
+          <div><dt>纳音</dt><dd><ElementRun text={pillar.naYin} /></dd></div>
+          <div><dt>五行</dt><dd><ElementRun text={pillar.wuXing} /></dd></div>
           <div><dt>长生</dt><dd>{pillar.diShi}</dd></div>
-          <div><dt>旬空</dt><dd>{pillar.xunKong}</dd></div>
+          <div><dt>旬空</dt><dd><GanZhiRun value={pillar.xunKong} /></dd></div>
         </dl>
       </section>)}</div>
     </Disclosure>
@@ -73,7 +78,7 @@ function LuckSection({ natal, mode, activeDecade, onSelect }: {
       aria-pressed={mode !== 'natal' && mode !== 'day' && activeDecade === decade.index}
       onClick={() => onSelect(decade.index)}
     >
-      <strong>{decade.ganZhi}</strong>
+      <GanZhiRun value={decade.ganZhi} size="md" />
       <small>{decade.from.slice(0, 10)} 起</small>
     </Button>)}</div>
   </section>;
@@ -87,9 +92,9 @@ function FortuneResult({ result }: { result: BaziViewResult }) {
     </div>
     {result.segments.length ? <ol className="bazi-segments">{result.segments.map(segment => <li key={`${segment.from}-${segment.to}`}>
       <div className="bazi-segment-labels">
-        <strong>{segment.decade === '未交大运' ? segment.decade : `大运 ${segment.decade}`}</strong>
-        <span>流年 {segment.year}</span>
-        <span>流月 {segment.month}</span>
+        <strong>{segment.decade === '未交大运' ? segment.decade : <>大运 <GanZhiRun value={segment.decade} /></>}</strong>
+        <span>流年 <GanZhiRun value={segment.year} /></span>
+        <span>流月 <GanZhiRun value={segment.month} /></span>
       </div>
       <p><time dateTime={segment.from}>{formatTime(segment.from)}</time><span>至</span><time dateTime={segment.to}>{formatTime(segment.to)}</time><small>不含结束时刻</small></p>
       <SegmentDetails segment={segment} expanded={result.segments.length <= 2} />
@@ -211,7 +216,7 @@ const BaziContent = observer(function BaziContent({ ziweiSetup = false, initialC
               <label><span>起始阳历月</span><MonthPicker value={s.start} onValueChange={value => { clear(); s.start = value; }} /></label>
               <label><span>连续月数</span><Select value={s.count} onValueChange={value => { clear(); s.count = Number(value); }} options={Array.from({ length: 12 }, (_, index) => ({ value: index + 1, label: `${index + 1} 个月` }))} /></label>
             </> : null}
-            {s.mode === 'decade' ? <label className="bazi-decade-select"><span>大运</span><Select value={s.decade} onValueChange={value => { clear(); s.decade = Number(value); }} options={natal.decades.map(decade => ({ value: decade.index, label: `${decade.ganZhi} · ${decade.from.slice(0, 10)} 起` }))} /></label> : null}
+            {s.mode === 'decade' ? <label className="bazi-decade-select"><span>大运</span><Select value={s.decade} onValueChange={value => { clear(); s.decade = Number(value); }} options={natal.decades.map(decade => ({ value: decade.index, label: <span className="bazi-decade-option"><GanZhiRun value={decade.ganZhi} /><span className="bazi-decade-option-date">{decade.from.slice(0, 10)} 起</span></span> }))} /></label> : null}
             <Button className="bazi-calculate" disabled={s.pending || s.stale} variant="primary" onClick={() => void s.calculate()}>{s.pending ? '计算中…' : '查看运势'}</Button>
           </div> : <p className="bazi-workspace-note">本命四柱、藏干与起运大运</p>}
           </div>
