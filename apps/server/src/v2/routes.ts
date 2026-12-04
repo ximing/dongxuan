@@ -1,6 +1,6 @@
-import { baziInputSchema, baziQuerySchema } from '@dongxuan/dto';
+import { baziInputSchema, baziQuerySchema, baziYearSchema } from '@dongxuan/dto';
 import { BAZI_CAPABILITY } from '../domain/bazi/index.js';
-import { saveBaziBase, previewBazi, saveBaziView } from './bazi.js';
+import { readBaziYear, saveBaziBase, previewBazi, saveBaziView } from './bazi.js';
 import { baziSnapshotRecord } from './bazi-record.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -47,6 +47,10 @@ export function registerV2Routes(app: FastifyInstance) {
     app.get('/api/v2/charts/:id/views',options,async(req)=>{const u=requireUser(req).id,id=params(req);await owned('charts',u,id);const system=z.object({system:z.enum(['ziwei','bazi']).default('ziwei')}).parse(req.query).system;return listPage(req.query,{userId:u,scope:'chart-views:'+id,filters:{chartId:id,system},sql:`SELECT * FROM chart_snapshots WHERE chart_id=$1 AND user_id=$2 AND kind='view' AND system=$3`,values:[id,u,system]},r=>system==='bazi'?baziSnapshotRecord(r):snapshotRecord(r));});
     app.post('/api/v2/charts/:id/views', options, async (req, reply) => { const t = viewSaveSchema.parse(req.body); return reply.code(201).send(await saveView(requireUser(req).id, params(req), t.previewToken, t.title, String(req.headers['idempotency-key'] || '') || undefined)); });
     app.get('/api/v2/snapshots/:id', options, async (req) => { const row=await owned('chart_snapshots',requireUser(req).id,params(req)); return row.system==='bazi'?baziSnapshotRecord(row):snapshotRecord(row); });
+    app.get('/api/v2/snapshots/:id/bazi/years/:year', options, async req => {
+        const { id, year } = idSchema.extend({ year: z.string().regex(/^\d{4}$/).transform(Number).pipe(baziYearSchema) }).parse(req.params);
+        return readBaziYear(requireUser(req).id, id, year);
+    });
     app.get('/api/v2/notes',options,async(req)=>{const u=requireUser(req).id,q=querySchema.parse(req.query);if(q.chartId)await owned('charts',u,q.chartId);if(q.snapshotId)await owned('chart_snapshots',u,q.snapshotId);return listPage(req.query,{userId:u,scope:'notes',filters:{chartId:q.chartId??null,snapshotId:q.snapshotId??null},sql:'SELECT * FROM notes WHERE user_id=$1 AND ($2::uuid IS NULL OR chart_id=$2) AND ($3::uuid IS NULL OR snapshot_id=$3)',values:[u,q.chartId||null,q.snapshotId||null]},noteRecord);});
     app.post('/api/v2/notes', options, async (req, reply) => { const t = noteInputSchema.parse(req.body), u = requireUser(req).id; return reply.code(201).send(await transaction(async (db) => { if (t.chartId)
         await owned('charts', u, t.chartId, db); if (t.snapshotId)

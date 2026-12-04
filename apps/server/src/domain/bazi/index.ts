@@ -1,11 +1,14 @@
 import { createHash } from 'node:crypto';
 import { Solar, Lunar } from 'lunar-typescript';
-import { baziInputSchema, baziQuerySchema, type BaziInput, type BaziNatalResult, type BaziPillar, type BaziQuery, type BaziViewResult, type BaziSegment, type SystemCapability } from '@dongxuan/dto';
+import { baziInputSchema, baziQuerySchema, baziYearSchema, type BaziDecade, type BaziInput, type BaziNatalResult, type BaziPillar, type BaziQuery, type BaziViewResult, type BaziSegment, type BaziYear, type EngineMeta, type SystemCapability } from '@dongxuan/dto';
 import { AppError } from '../../errors.js';
 import { createLuckPillar } from './pillars.js';
 import { createBaziRelations } from './relations.js';
 
 export const BAZI_ENGINE = { engine: 'lunar-typescript', engineVersion: '1.8.7', calendarVersion: 'lunar-typescript@1.8.7', adapterVersion: 'bazi-v2', textVersion: 'bazi-text-v2', referenceSha256: createHash('sha256').update('bazi-v2:utc8:minute:sect:jie:decade-calendar-years-clamp:luck-pillars:relations').digest('hex') };
+export function matchesBaziEngine(engineMeta: EngineMeta) {
+  return Object.entries(BAZI_ENGINE).every(([key, value]) => engineMeta[key as keyof typeof BAZI_ENGINE] === value);
+}
 export const BAZI_CAPABILITY: SystemCapability = { id: 'bazi', name: '八字', status: 'available', calculation: true, birthDateRange: { from: '1901-01-01', to: '2099-12-31' }, targetDateRange: { from: '1901-01-01', to: '2099-12-31' } };
 const fail = (message: string): never => { throw AppError.of(400, 'VALIDATION', message); };
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -57,14 +60,17 @@ export function createBaziNatal(raw: BaziInput): BaziNatalResult {
     const day = Math.min(start.getDay(), new Date(Date.UTC(year, month, 0)).getUTCDate());
     return stamp(Solar.fromYmdHms(year, month, day, start.getHour(), start.getMinute(), start.getSecond()));
   };
+  const dayMaster = ec.getDayGan();
   const result: BaziNatalResult = {
     system: 'bazi', birthSolarDate: solar.toYmd(), birthTime: stamp(solar), lunarDate: lunar.toString(),
     timeIndex: solar.getHour() === 0 ? 0 : Math.floor((solar.getHour() * 60 + solar.getMinute() + 60) / 120),
-    pillars, dayMaster: ec.getDayGan(), relations: createBaziRelations(pillars.map(pillar => ({ ...pillar, layer: 'natal' as const }))),
+    pillars, dayMaster, relations: createBaziRelations(pillars.map(pillar => ({ ...pillar, layer: 'natal' as const }))),
     rules: { yearBoundary: 'lichun', monthBoundary: 'jie', timeStandard: 'UTC+08:00', solarTime: false, precision: 'minute', daySect: input.daySect, yunSect: input.yunSect },
     engineMeta: { ...BAZI_ENGINE },
     yun: { forward: yun.isForward(), years: yun.getStartYear(), months: yun.getStartMonth(), days: yun.getStartDay(), hours: yun.getStartHour(), start: stamp(start), term: term.getName(), termTime: stamp(term.getSolar()) },
-    decades: yun.getDaYun(13).slice(1).map((d, i) => ({ index: d.getIndex(), ganZhi: d.getGanZhi(), from: addYears(i * 10), to: addYears((i + 1) * 10) })), text: '',
+    decades: yun.getDaYun(13).slice(1).map((d, i) => describeBaziDecade({ pillars, dayMaster }, {
+      index: d.getIndex(), ganZhi: d.getGanZhi(), from: addYears(i * 10), to: addYears((i + 1) * 10),
+    })), text: '',
   };
   result.text = [
     '八字本命', `出生：${input.calendar === 'solar' ? '阳历' : '农历'} ${input.date}${input.isLeapMonth ? '（闰月）' : ''} ${input.clock}；${input.gender}`,
@@ -81,8 +87,43 @@ export function createBaziNatal(raw: BaziInput): BaziNatalResult {
 function termTimes(year: number): number[] {
   return Object.values(Solar.fromYmd(year, 6, 1).getLunar().getJieQiTable()).map(s => ms(stamp(s)));
 }
-function lichun(year: number): number {
-  return ms(stamp(Solar.fromYmd(year, 6, 1).getLunar().getJieQiTable()['立春']));
+function lichun(year: number): Solar {
+  return Solar.fromYmd(year, 6, 1).getLunar().getJieQiTable()['立春'];
+}
+type NatalPillars = Pick<BaziNatalResult, 'pillars' | 'dayMaster'>;
+
+function describeLuckPeriod(natal: NatalPillars, layer: 'decade' | 'year', name: string, ganZhi: string) {
+  const pillar = createLuckPillar(name, ganZhi, natal.dayMaster);
+  const relations = createBaziRelations([
+    ...natal.pillars.map(item => ({ ...item, layer: 'natal' as const })),
+    { ...pillar, layer },
+  ]).filter(relation => relation.members.some(member => member.layer === layer));
+  return { pillar, relations };
+}
+
+function describeBaziDecade(natal: NatalPillars, decade: BaziDecade) {
+  return { ...decade, ...describeLuckPeriod(natal, 'decade', '大运', decade.ganZhi) };
+}
+
+/** Add display fields to same-engine snapshots without recalculating their natal chart or time intervals. */
+export function withBaziDecadeDetails(natal: BaziNatalResult): BaziNatalResult {
+  const isDetailed = (decade: BaziDecade) => Boolean(decade.pillar && decade.relations);
+  if (!matchesBaziEngine(natal.engineMeta) || natal.decades.every(isDetailed)) return natal;
+  return {
+    ...natal,
+    decades: natal.decades.map(decade => isDetailed(decade) ? decade : describeBaziDecade(natal, decade)),
+  };
+}
+
+function validateRange(birthTime: string, from: number, to: number) {
+  if (from < MIN || to > MAX || from < ms(birthTime) || to <= from) fail('查询包含出生前时间或超出 1901—2099 年范围，请选择完整有效区间');
+}
+
+export function describeBaziYear(natal: BaziNatalResult, rawYear: number): BaziYear {
+  const year = baziYearSchema.parse(rawYear);
+  const first = lichun(year), from = stamp(first), to = stamp(lichun(year + 1));
+  validateRange(natal.birthTime, ms(from), ms(to));
+  return { year, from, to, ...describeLuckPeriod(natal, 'year', '流年', first.getLunar().getEightChar().getYear()) };
 }
 export function createBaziView(input: BaziInput, raw: BaziQuery): BaziViewResult {
   const query = baziQuerySchema.parse(raw), natal = createBaziNatal(input);
@@ -91,7 +132,7 @@ export function createBaziView(input: BaziInput, raw: BaziQuery): BaziViewResult
     const from = ms(validSolarDate(query.date) + 'T00:00:00+08:00');
     ranges.push([from, from + 86400000]);
   } else if (query.mode === 'years') {
-    for (const year of [...new Set(query.years)].sort()) ranges.push([lichun(year), lichun(year + 1)]);
+    for (const year of [...new Set(query.years)].sort()) ranges.push([ms(stamp(lichun(year))), ms(stamp(lichun(year + 1)))]);
   } else if (query.mode === 'months') {
     validSolarDate(query.startMonth + '-01');
     const [y, m] = query.startMonth.split('-').map(Number);
@@ -103,7 +144,7 @@ export function createBaziView(input: BaziInput, raw: BaziQuery): BaziViewResult
   }
   const segments: BaziSegment[] = [];
   for (const [from, to] of ranges) {
-    if (from < MIN || to > MAX || from < ms(natal.birthTime) || to <= from) fail('查询包含出生前时间或超出 1901—2099 年范围，请选择完整有效区间');
+    validateRange(natal.birthTime, from, to);
     const cuts = new Set<number>([from, to]);
     for (let y = solarAt(from).getYear(); y <= solarAt(to - 1).getYear(); y++) for (const t of termTimes(y)) if (t > from && t < to) cuts.add(t);
     for (const d of natal.decades) for (const t of [ms(d.from), ms(d.to)]) if (t > from && t < to) cuts.add(t);
@@ -113,7 +154,7 @@ export function createBaziView(input: BaziInput, raw: BaziQuery): BaziViewResult
       const d = natal.decades.find(d => ms(d.from) <= at && at < ms(d.to));
       const yearPillar = createLuckPillar('流年', ec.getYear(), natal.dayMaster);
       const monthPillar = createLuckPillar('流月', ec.getMonth(), natal.dayMaster);
-      const decadePillar = d ? createLuckPillar('大运', d.ganZhi, natal.dayMaster) : null;
+      const decadePillar = d?.pillar ?? null;
       const dynamicPillars = [decadePillar && { ...decadePillar, layer: 'decade' as const }, { ...yearPillar, layer: 'year' as const }, { ...monthPillar, layer: 'month' as const }].filter((pillar): pillar is NonNullable<typeof pillar> => Boolean(pillar));
       const relations = createBaziRelations([
         ...natal.pillars.map(pillar => ({ ...pillar, layer: 'natal' as const })),

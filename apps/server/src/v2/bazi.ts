@@ -1,13 +1,21 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { BaziInput, BaziQuery, BaziPreview, BaziViewResult, BaziViewSnapshot, BaziSnapshot } from '@dongxuan/dto';
-import { createBaziNatal, createBaziView, BAZI_ENGINE } from '../domain/bazi/index.js';
+import type { BaziInput, BaziNatalResult, BaziQuery, BaziPreview, BaziViewResult, BaziViewSnapshot, BaziSnapshot } from '@dongxuan/dto';
+import { createBaziNatal, createBaziView, describeBaziYear, matchesBaziEngine } from '../domain/bazi/index.js';
 import { AppError } from '../errors.js';
 import { transaction, json, owned } from './store.js';
 import { readChart } from './charts.js';
 import { baziSnapshotRecord } from './bazi-record.js';
 const hash = (x: unknown) => createHash('sha256').update(JSON.stringify(x)).digest('hex');
 export function assertBaziEngine(base: Pick<BaziSnapshot,'engineMeta'>) {
-  if (Object.entries(BAZI_ENGINE).some(([k,v]) => base.engineMeta[k as keyof typeof BAZI_ENGINE] !== v)) throw AppError.of(409,'ENGINE_CHANGED','这张八字盘是旧引擎结果，只能阅读，请重新排盘后查询运势');
+  if (!matchesBaziEngine(base.engineMeta)) throw AppError.of(409,'ENGINE_CHANGED','这张八字盘是旧引擎结果，只能阅读，请重新排盘后查询运势');
+}
+
+export async function readBaziYear(userId: string, snapshotId: string, year: number) {
+  const row = await owned('chart_snapshots', userId, snapshotId);
+  if (row.system !== 'bazi' || row.kind !== 'base') throw AppError.of(404, 'NOT_FOUND', '没有找到这份八字基础盘');
+  if (row.stale) throw AppError.of(409, 'STALE_INPUT', '出生资料已更新，请重排八字');
+  assertBaziEngine({ engineMeta: row.engine_meta });
+  return describeBaziYear(row.result as BaziNatalResult, year);
 }
 export async function saveBaziBase(userId: string, input: BaziInput, key: string, chartId?: string, revision?: number) {
   if (!key || key.length > 128) throw AppError.of(400,'VALIDATION','请提供有效幂等键');

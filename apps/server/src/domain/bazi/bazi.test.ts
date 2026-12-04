@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Solar } from 'lunar-typescript';
 import { baziInputSchema } from '@dongxuan/dto';
-import { createBaziNatal, createBaziView } from './index.js';
+import { createBaziNatal, createBaziView, describeBaziYear, withBaziDecadeDetails } from './index.js';
 const input = baziInputSchema.parse({system:'bazi',title:'验证',calendar:'solar',date:'1992-02-02',clock:'12:00',gender:'男',timeStandard:'UTC+08:00'});
 describe('八字规则与边界',()=>{
   it('对照 Tyme 官方独立公开样例 1992-02-02 12:00 的四柱',()=>{
@@ -63,5 +63,47 @@ describe('八字规则与边界',()=>{
     expect(r.segments[1].decadePillar?.name).toBe('大运');
     expect(r.segments[1].relations.every(item=>item.members.some(member=>member.layer!=='natal'))).toBe(true);
     expect(r.text).toContain('运限关系（本命与各层运限；仅列结构）');
+  });
+  it('大运对照使用同一运限柱，并提供与本命的结构来源', () => {
+    const natal = createBaziNatal(input);
+    const [first, second] = natal.decades;
+    const segment = createBaziView(input, { mode: 'day', date: first.from.slice(0, 10) }).segments.at(-1);
+    expect(first.from).toEqual(natal.yun.start);
+    expect(first.to).toEqual(second.from);
+    expect(first.pillar).toEqual(segment?.decadePillar);
+    expect(first.pillar?.hidden.length).toBeGreaterThan(0);
+    for (const decade of natal.decades) {
+      expect(decade.pillar?.ganZhi).toBe(decade.ganZhi);
+      expect(decade.relations).toBeDefined();
+      for (const relation of decade.relations ?? []) {
+        expect(new Set(relation.members.map(member => member.layer))).toEqual(new Set(['natal', 'decade']));
+      }
+    }
+  });
+  it('立春年对照返回精确的完整区间，以及独立于流月和大运的本命关系', () => {
+    const natal = createBaziNatal(input);
+    const year = describeBaziYear(natal, 2024);
+    const { segments } = createBaziView(input, { mode: 'years', years: [2024] });
+    expect(year.from).toEqual('2024-02-04T16:27:07+08:00');
+    expect(year.from).toEqual(segments[0].from);
+    expect(year.to).toEqual(segments.at(-1)?.to);
+    expect(year.to).toEqual(describeBaziYear(natal, 2025).from);
+    expect(year.pillar).toEqual(segments[0].yearPillar);
+    expect(year.relations.length).toBeGreaterThan(0);
+    for (const relation of year.relations) {
+      expect(new Set(relation.members.map(member => member.layer))).toEqual(new Set(['natal', 'year']));
+    }
+    expect(() => describeBaziYear(natal, 2099)).toThrow();
+    expect(() => describeBaziYear(natal, 1991)).toThrow('出生前');
+  });
+  it('只对同引擎历史版本补充对照字段，保留其干支和区间', () => {
+    const natal = createBaziNatal(input);
+    const stored = {
+      ...natal, decades: natal.decades.map(({ index, ganZhi, from, to }) => ({ index, ganZhi, from, to })),
+    };
+    expect(withBaziDecadeDetails(stored)).toEqual(natal);
+    expect(stored.decades[0]).not.toHaveProperty('pillar');
+    const oldEngine = { ...stored, engineMeta: { ...stored.engineMeta, adapterVersion: 'bazi-v1' } };
+    expect(withBaziDecadeDetails(oldEngine)).toBe(oldEngine);
   });
 });

@@ -38,6 +38,16 @@ describe.skipIf(!run)('八字与紫微共享命盘',()=>{
     expect(new Set(chart.systems)).toEqual(new Set(['ziwei','bazi']));
     const list=(await req('GET','/api/v2/charts')).body;expect(list.filter((c:any)=>c.id===chart.id)).toHaveLength(1);
   });
+  it('按拥有的基础快照读取立春年对照，拒绝越权、错误体系和非法年份', async () => {
+    const path = `/api/v2/snapshots/${oldBazi.id}/bazi/years`;
+    const year = await req('GET', `${path}/2024`);
+    expect(year.status).toBe(200);
+    expect(year.body).toMatchObject({ year: 2024, from: '2024-02-04T16:27:07+08:00', pillar: { ganZhi: '甲辰', shiShen: '七杀' } });
+    expect((await req('GET', `${path}/2024`, undefined, 1)).status).toBe(404);
+    expect((await req('GET', `${path}/2099`)).status).toBe(400);
+    expect((await req('GET', `${path}/1991`)).status).toBe(400);
+    expect((await req('GET', `/api/v2/snapshots/${chart.baseSnapshot.id}/bazi/years/2024`)).status).toBe(404);
+  });
   it('预览凭证隔离、保存幂等、笔记保护、两体系视图过滤',async()=>{
     const p=await req('POST',`/api/v2/charts/${chart.id}/bazi/views/preview`,{mode:'months',startMonth:'2024-02',count:1});expect(p.status,p.body).toBe(200);
     expect((await req('POST',`/api/v2/charts/${chart.id}/views`,{previewToken:p.body.previewToken})).status).toBe(409);

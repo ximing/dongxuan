@@ -129,7 +129,7 @@
 .bazi-yun-basis>.ui-disclosure-trigger { padding: 7px 0; }
 .bazi-yun-basis>p { padding: 4px 16px; line-height: 1.8; }
 .bazi-decades { display: flex; margin-top: 12px; padding: 2px 0 6px; overflow-x: auto; scrollbar-width: thin; }
-.bazi-decade.ui-button { display: flex; flex: 0 0 116px; flex-direction: column; align-items: center; margin-right: -1px; padding: 13px 10px; border: 1px solid var(--line); border-radius: 0; background: var(--surface); }
+.bazi-decade.ui-button { display: flex; flex: 0 0 136px; flex-direction: column; align-items: center; margin-right: -1px; padding: 13px 10px; border: 1px solid var(--line); border-radius: 0; background: var(--surface); }
 .bazi-decade.ui-button:first-child { border-radius: 6px 0 0 6px; }
 .bazi-decade.ui-button:last-child { border-radius: 0 6px 6px 0; }
 .bazi-decade.ui-button:hover { position: relative; background: #f3f8f5; }
@@ -138,6 +138,7 @@
 .bazi-page .bazi-decade .gz-mark { width: 16px; height: 16px; }
 .bazi-page .bazi-decade .gz-char { font-size: 22px; }
 .bazi-decade small { margin-top: 6px; color: var(--muted); font-size: 10px; white-space: nowrap; }
+.bazi-decade-interval { display: flex; flex-direction: column; margin-top: 7px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 
 /* 大运—流年—流月联动与干支结构。 */
 .bazi-subtimeline { margin: -8px 0 20px; padding: 0 22px 20px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; background: var(--surface); }
@@ -189,6 +190,49 @@
 .bazi-luck-pillar.empty { display: grid; place-content: center; gap: 8px; color: var(--muted); text-align: center; }
 .bazi-luck-pillar.empty strong { font-size: 13px; font-weight: 500; }
 .bazi-legacy-segment { margin-top: 8px; color: var(--muted); font-size: 10px; }
+
+/* 阅读引导、术语释义与运年对照。 */
+.bazi-reading-guide { margin: 0 0 12px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.bazi-reading-guide > .ui-disclosure-trigger, .bazi-comparison > .ui-disclosure-trigger { padding: 10px 0; color: var(--accent-dark); font-size: 13px; font-weight: 600; }
+.bazi-guide-steps { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 4px 0 12px; list-style: none; }
+.bazi-guide-steps .ui-button span { font-variant-numeric: tabular-nums; }
+.bazi-guide-question { padding-inline-start: 10px; border-inline-start: 2px solid var(--accent); font-size: 13px; line-height: 1.7; }
+.bazi-guide-question p { color: var(--muted); }
+.bazi-guide-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; padding: 12px 0; }
+.bazi-guide-actions .field { flex: 1 1 240px; margin-bottom: 0; }
+.bazi-guide-actions small { color: var(--muted); }
+.bazi-guide-actions .ui-textarea { min-height: 58px; }
+.bazi-page [data-guide-focus] { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.bazi-stems strong[data-guide-focus] { border-radius: 5px; }
+.bazi-segment-labels [data-guide-focus] { padding: 1px 6px; border-radius: 4px; }
+.bazi-page .bazi-term.ui-button { padding: 1px 2px; color: var(--accent-dark); font-size: inherit; line-height: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+.bazi-page .bazi-term.tag { flex: none; padding: 2px 6px; font-size: 10px; }
+.bazi-page :is(.bazi-hidden, .bazi-luck-pillar) .bazi-term { font-size: 11px; }
+.bazi-glossary dl { display: grid; gap: 14px; margin: 0 0 16px; }
+.bazi-glossary dt { font-size: 12px; font-weight: 600; color: var(--accent-dark); }
+.bazi-glossary dd { margin: 4px 0 0; line-height: 1.65; }
+
+.bazi-comparison { margin-top: 8px; border-top: 1px solid var(--line); }
+.bazi-compare-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bazi-compare-year { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 10px 0 8px; }
+.bazi-compare-year .field { margin: 0; }
+.bazi-compare-year .ui-input { width: 110px; }
+.bazi-compare-table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; font-size: 12px; line-height: 1.6; }
+.bazi-compare-table caption { text-align: left; caption-side: bottom; padding-top: 8px; }
+.bazi-compare-table th, .bazi-compare-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.bazi-compare-table td { overflow-wrap: anywhere; }
+.bazi-compare-table thead { background: var(--soft); }
+.bazi-compare-table thead td { width: 20%; }
+.bazi-compare-table tbody th { font-weight: 500; }
+.bazi-compare-table tr[data-changed] th { background: var(--accent-soft); }
+.bazi-compare-table th small { display: block; margin-top: 2px; color: var(--accent-dark); }
+.bazi-compare-ganzhi { font: 500 24px/1.3 "Songti SC", "STSong", serif; }
+.bazi-compare-times { display: grid; gap: 6px; margin: 0; font-variant-numeric: tabular-nums; }
+.bazi-compare-times dt, .bazi-compare-relations small { color: var(--muted); font-size: 11px; }
+.bazi-compare-times dd { margin: 0; }
+.bazi-compare-relations, .bazi-compare-hidden { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.bazi-compare-relations small { display: block; }
+.bazi-compare-relations .tag { max-width: 100%; white-space: normal; text-align: left; }
 
 /* 运势区间、保存视图与笔记。 */
 .bazi-results { padding: 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
@@ -264,7 +308,8 @@
   .bazi-yun-summary>div { padding: 12px 0; border-right: 0; border-bottom: 1px solid var(--line); }
   .bazi-yun-summary>div:last-child { padding-bottom: 12px; border-bottom: 0; }
   .bazi-yun-summary strong { margin-top: 3px; }
-  .bazi-decade.ui-button { flex-basis: 104px; }
+  .bazi-decade.ui-button { flex-basis: 116px; }
+  .bazi-compare-table th, .bazi-compare-table td { padding: 6px 4px; }
   .bazi-segments li>p small { flex-basis: 100%; margin-left: 0; }
 }
 

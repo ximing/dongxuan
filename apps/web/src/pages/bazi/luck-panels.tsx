@@ -2,15 +2,17 @@ import type { BaziNatalResult, BaziPillar, BaziRelation, BaziSegment } from '@do
 import { Button, Disclosure } from '@/components/ui';
 import type { BaziService } from './bazi.service';
 import { ElementRun, GanZhi, GanZhiRun } from './ganzhi';
+import { relationMemberPlace } from './learning';
+import { RelationTerm, TenGod } from './learning-panels';
 
-export function RelationList({ title, relations }: { title: string; relations: BaziRelation[] }) {
-  return <section className="bazi-relations" aria-label={title}>
+export function RelationList({ title, relations, highlighted = false }: { title: string; relations: BaziRelation[]; highlighted?: boolean }) {
+  return <section className="bazi-relations" aria-label={title} data-guide-focus={highlighted || undefined}>
     <div className="bazi-relations-heading"><h3>{title}</h3><span className="tag">{relations.length} 项</span></div>
     {relations.length ? <ul>{relations.map((relation, index) => <li key={`${relation.label}-${index}`}>
-      <span className={relation.complete ? 'tag' : 'tag muted'}>{relation.type}{relation.complete ? '' : ' · 半合'}</span>
+      <RelationTerm relation={relation} />
       <p>{relation.members.map((member, memberIndex) => <span key={`${member.layer}-${member.pillar}-${member.value}-${memberIndex}`}>
         {memberIndex ? ' · ' : ''}
-        {member.layer === 'natal' ? `本命${member.pillar}${member.position}` : `${{ decade: '大运', year: '流年', month: '流月' }[member.layer]}${member.position}`}
+        {relationMemberPlace(member)}
         <GanZhi char={member.value} />
       </span>)}</p>
     </li>)}</ul> : <p className="bazi-relations-empty">当前范围没有所列干支关系。</p>}
@@ -21,9 +23,9 @@ export function RelationList({ title, relations }: { title: string; relations: B
 function LuckPillarCard({ pillar, fallback }: { pillar: BaziPillar | null; fallback: string }) {
   if (!pillar) return <section className="bazi-luck-pillar empty"><span>大运</span><strong>{fallback}</strong></section>;
   return <section className={`bazi-luck-pillar ${pillar.name === '大运' ? 'decade' : pillar.name === '流年' ? 'year' : 'month'}`}>
-    <div className="bazi-luck-pillar-title"><h4>{pillar.name}</h4><span>{pillar.shiShen}</span></div>
+    <div className="bazi-luck-pillar-title"><h4>{pillar.name}</h4><TenGod term={pillar.shiShen} place={`${pillar.name} ${pillar.ganZhi} 天干${pillar.gan}`} /></div>
     <div className="bazi-luck-pillar-stems"><GanZhi char={pillar.gan} size="md" caption /><GanZhi char={pillar.zhi} size="md" caption /></div>
-    <div className="bazi-luck-pillar-hidden">{pillar.hidden.map(item => <span key={item.gan}><GanZhi char={item.gan} /><small>{item.shiShen}</small></span>)}</div>
+    <div className="bazi-luck-pillar-hidden">{pillar.hidden.map(item => <span key={item.gan}><GanZhi char={item.gan} /><TenGod term={item.shiShen} place={`${pillar.name} ${pillar.ganZhi} 地支${pillar.zhi}藏干${item.gan}`} /></span>)}</div>
     <Disclosure summary="五行、纳音、长生与旬空" className="bazi-luck-pillar-details">
       <dl>
         <div><dt>五行</dt><dd><ElementRun text={pillar.wuXing} /></dd></div>
@@ -48,13 +50,14 @@ export function SegmentDetails({ segment, expanded = false }: { segment: BaziSeg
   </Disclosure>;
 }
 
-export function LuckSubtimeline({ natal, mode, activeDecade, activeYear, activeMonth, disabled, onSelectYear, onSelectMonth }: {
+export function LuckSubtimeline({ natal, mode, activeDecade, activeYear, activeMonth, disabled, highlight, onSelectYear, onSelectMonth }: {
   natal: BaziNatalResult;
   mode: BaziService['mode'];
   activeDecade: number;
   activeYear: number;
   activeMonth: string;
   disabled: boolean;
+  highlight: boolean;
   onSelectYear: (year: number) => void;
   onSelectMonth: (month: string) => void;
 }) {
@@ -66,7 +69,11 @@ export function LuckSubtimeline({ natal, mode, activeDecade, activeYear, activeM
   return <section className="bazi-subtimeline" aria-label="大运流年流月联动">
     <div className="bazi-timeline-level">
       <div className="bazi-timeline-label"><span>第二步</span><h3><GanZhiRun value={decade.ganZhi} />大运内选择流年</h3><small>流年以立春为界，首尾年份可能只覆盖部分区间。</small></div>
-      <div className="bazi-timeline-options">{years.map(year => <Button key={year} size="sm" disabled={disabled} className={(mode === 'years' || mode === 'months') && activeYear === year ? 'active' : ''} aria-pressed={(mode === 'years' || mode === 'months') && activeYear === year} onClick={() => onSelectYear(year)}>{year}</Button>)}</div>
+      <div className="bazi-timeline-options">{years.map(year => {
+        const active = (mode === 'years' || mode === 'months') && activeYear === year;
+        return <Button key={year} size="sm" disabled={disabled} className={active ? 'active' : ''}
+          aria-pressed={active} data-guide-focus={highlight && active || undefined} onClick={() => onSelectYear(year)}>{year}</Button>;
+      })}</div>
     </div>
     {mode === 'years' || mode === 'months' ? <div className="bazi-timeline-level">
       <div className="bazi-timeline-label"><span>第三步</span><h3>{activeYear} 年内选择阳历月</h3><small>点击后立即计算；跨节令月份会拆成实际流月区间。</small></div>

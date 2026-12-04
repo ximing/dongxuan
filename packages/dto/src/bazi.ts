@@ -24,16 +24,23 @@ export type BaziRelation = {
   label: string;
   complete: boolean;
 };
-export type BaziDecade = { index: number; ganZhi: string; from: string; to: string };
+export type BaziDecade = {
+  index: number; ganZhi: string; from: string; to: string;
+  // Older snapshots may only have the original interval and ganZhi.
+  pillar?: BaziPillar;
+  relations?: BaziRelation[];
+};
+export type BaziYear = { year: number; from: string; to: string; pillar: BaziPillar; relations: BaziRelation[] };
 export type BaziNatalResult = {
   system: 'bazi'; birthSolarDate: string; birthTime: string; lunarDate: string; timeIndex: number;
   pillars: BaziPillar[]; dayMaster: string; relations: BaziRelation[]; rules: BaziRules; engineMeta: EngineMeta;
   yun: { forward: boolean; years: number; months: number; days: number; hours: number; start: string; term: string; termTime: string };
   decades: BaziDecade[]; text: string;
 };
+export const baziYearSchema = z.number().int().min(1901).max(2098);
 export const baziQuerySchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('day'), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
-  z.object({ mode: z.literal('years'), years: z.array(z.number().int().min(1901).max(2098)).min(1).max(12) }),
+  z.object({ mode: z.literal('years'), years: z.array(baziYearSchema).min(1).max(12) }),
   z.object({ mode: z.literal('months'), startMonth: z.string().regex(/^\d{4}-\d{2}$/), count: z.number().int().min(1).max(12) }),
   z.object({ mode: z.literal('decade'), index: z.number().int().min(1).max(12) }),
 ]);
