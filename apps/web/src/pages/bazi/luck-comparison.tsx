@@ -3,6 +3,7 @@ import { baziYearSchema, type BaziDecade, type BaziPillar, type BaziRelation, ty
 import { api } from '@/api/client';
 import { Button, Disclosure, Input, Select } from '@/components/ui';
 import { errorMessage } from '@/lib/format';
+import { GanZhi, GanZhiRun } from './ganzhi';
 import { RelationTerm, TenGod } from './learning-panels';
 import { relationMemberLabel, sameRelationSources } from './learning';
 
@@ -57,14 +58,14 @@ function ComparisonTable({ left, right }: { left: Period; right?: Period }) {
   const missing = <span className="field-note">历史快照未提供</span>;
   const gods = periods.map(period => period?.pillar ? <TenGod term={period.pillar.shiShen} place={`${period.title}天干${period.pillar.gan}`} /> : period && missing);
   const hiddenLists = periods.map(period => period?.pillar ? <ul className="bazi-compare-hidden">{period.pillar.hidden.map(item =>
-    <li key={item.gan}>{item.gan} <TenGod term={item.shiShen} place={`${period.title}地支${period.pillar?.zhi}藏干${item.gan}`} /></li>
+    <li key={item.gan}><GanZhi char={item.gan} /> <TenGod term={item.shiShen} place={`${period.title}地支${period.pillar?.zhi}藏干${item.gan}`} /></li>
   )}</ul> : period && missing);
   return <table className="bazi-compare-table">
     <caption className="field-note">UTC+08:00，区间左闭右开。十神以本命日主为参照，关系按各段与本命列出。</caption>
     <thead><tr><td /><th scope="col">{left.title}</th><th scope="col">{right?.title ?? '待选流年'}</th></tr></thead>
     <tbody>
-      <ComparisonRow label="干支" left={<strong className="bazi-compare-ganzhi">{left.ganZhi}</strong>}
-        right={right && <strong className="bazi-compare-ganzhi">{right.ganZhi}</strong>} changed={Boolean(right && left.ganZhi !== right.ganZhi)} />
+      <ComparisonRow label="干支" left={<strong className="bazi-compare-ganzhi"><GanZhiRun value={left.ganZhi} size="md" /></strong>}
+        right={right && <strong className="bazi-compare-ganzhi"><GanZhiRun value={right.ganZhi} size="md" /></strong>} changed={Boolean(right && left.ganZhi !== right.ganZhi)} />
       <ComparisonRow label="天干十神" left={gods[0]} right={gods[1]} changed={Boolean(leftGod && rightGod && leftGod !== rightGod)} />
       <ComparisonRow label="藏干十神" left={hiddenLists[0]} right={hiddenLists[1]} changed={Boolean(leftHidden && rightHidden && leftHidden !== rightHidden)} />
       <ComparisonRow label="起止时间" left={<Times period={left} />} right={right && <Times period={right} />} />

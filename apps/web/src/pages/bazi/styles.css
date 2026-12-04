@@ -67,21 +67,19 @@
 .bazi-page .gz-char { font-family: "Songti SC", "STSong", serif; font-weight: 500; line-height: 1.15; }
 .bazi-page .gz-name { display: block; color: var(--muted); font-size: 10px; font-weight: 400; line-height: 1.2; text-align: center; }
 .bazi-page .gz-run { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
-.bazi-page .gz-mark { display: block; flex: none; width: 16px; height: 16px; overflow: visible; fill: currentColor; stroke: none; }
-.bazi-page .gz-mark :is(path, circle, ellipse, rect, polygon) { fill: currentColor; stroke: none; }
-.bazi-page .gz-mark .gz-line { fill: none; stroke: currentColor; stroke-width: 1.8; }
+.bazi-page .gz-mark { display: block; flex: none; width: 16px; height: 16px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .bazi-page .gz-sm .gz-mark { width: 14px; height: 14px; }
 .bazi-page .gz-md { flex-direction: column; gap: 1px; }
 .bazi-page .gz-md .gz-mark { width: 18px; height: 18px; }
 .bazi-page .gz-md .gz-char { font-size: 22px; }
 .bazi-page .gz-lg { display: grid; grid-template-columns: 30px auto; column-gap: 6px; align-items: center; width: fit-content; }
-.bazi-page .gz-lg .gz-mark { grid-row: 1 / span 2; width: 30px; height: 30px; }
+.bazi-page .gz-lg .gz-mark { grid-row: 1 / span 2; box-sizing: border-box; width: 30px; height: 30px; padding: 4px; border-radius: 8px; background: color-mix(in srgb, var(--wx) 11%, transparent); }
 .bazi-page .gz-lg .gz-char { font-size: clamp(36px, 4vw, 48px); line-height: 1.05; }
 .bazi-page .wx-run .wx + .wx { margin-left: .12em; }
 .bazi-board-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 9px 16px; border-bottom: 1px solid #e3ebe6; background: #f8fbf9; color: var(--muted); font-size: 11px; }
 .wx-legend { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.wx-legend li { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
-.wx-swatch { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.wx-legend li { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.bazi-page .wx-legend .gz-mark { width: 16px; height: 16px; }
 .bazi-board-legend .gz-hint { margin-left: auto; }
 .bazi-decade-option { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .bazi-decade-option-date { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -96,8 +94,8 @@
 .bazi-board td.day-master, .bazi-board th.day-master { background: #e8f5ee; }
 .bazi-ten-gods td { padding: 20px 6px 8px; color: var(--muted); font-size: 12px; }
 .bazi-board .bazi-stems td { padding: 8px 6px 16px; }
-.bazi-board .bazi-stems .gz { margin: 2px auto; }
-.bazi-board .bazi-stems .gz + .gz { margin-top: 6px; }
+.bazi-board .bazi-stems td>span { display: block; width: fit-content; margin: 2px auto; }
+.bazi-board .bazi-stems td>span + span { margin-top: 8px; }
 .bazi-hidden td { padding: 0 8px 22px; vertical-align: top; }
 .bazi-hidden td>span { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 6px; }
 .bazi-hidden .gz-char { font-size: 13px; }
@@ -203,7 +201,7 @@
 .bazi-guide-actions small { color: var(--muted); }
 .bazi-guide-actions .ui-textarea { min-height: 58px; }
 .bazi-page [data-guide-focus] { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
-.bazi-stems strong[data-guide-focus] { border-radius: 5px; }
+.bazi-stems span[data-guide-focus] { border-radius: 5px; }
 .bazi-segment-labels [data-guide-focus] { padding: 1px 6px; border-radius: 4px; }
 .bazi-page .bazi-term.ui-button { padding: 1px 2px; color: var(--accent-dark); font-size: inherit; line-height: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
 .bazi-page .bazi-term.tag { flex: none; padding: 2px 6px; font-size: 10px; }
@@ -226,7 +224,7 @@
 .bazi-compare-table tbody th { font-weight: 500; }
 .bazi-compare-table tr[data-changed] th { background: var(--accent-soft); }
 .bazi-compare-table th small { display: block; margin-top: 2px; color: var(--accent-dark); }
-.bazi-compare-ganzhi { font: 500 24px/1.3 "Songti SC", "STSong", serif; }
+.bazi-compare-ganzhi { display: inline-block; }
 .bazi-compare-times { display: grid; gap: 6px; margin: 0; font-variant-numeric: tabular-nums; }
 .bazi-compare-times dt, .bazi-compare-relations small { color: var(--muted); font-size: 11px; }
 .bazi-compare-times dd { margin: 0; }
@@ -292,7 +290,7 @@
   .bazi-board-legend .gz-hint { flex-basis: 100%; margin-left: 0; }
   .bazi-board .bazi-stems td { padding: 8px 3px 16px; }
   .bazi-page .gz-lg { grid-template-columns: 22px auto; column-gap: 3px; }
-  .bazi-page .gz-lg .gz-mark { width: 22px; height: 22px; }
+  .bazi-page .gz-lg .gz-mark { width: 22px; height: 22px; padding: 3px; border-radius: 6px; }
   .bazi-page .gz-lg .gz-char { font-size: 34px; }
   .bazi-hidden td { padding: 0 3px 18px; }
   .bazi-hidden td>span { gap: 4px; }
