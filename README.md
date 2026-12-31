@@ -5,9 +5,9 @@
   </picture>
 </h1>
 
-个人排盘工具：紫微本命与运限、随手笔记、提示词模板。一张命盘就是一个人。紫微与梅花共用顶部导航；梅花目前保存原始占问和数字，起卦算法待规则确认。
+把紫微命盘、运限和自己的观察记在一起。选中一张盘，切换运限，再把这次观察写进随手笔记。梅花页目前只保存原始占问和数字。
 
-当前代码已按 [方案](docs/README.md) 与 [HTML 设计稿](docs/design/README.md) 实施。生产站点：[dx.aimo.plus](https://dx.aimo.plus)。
+**[打开东玄网页版](https://dx.aimo.plus/)** · [界面图集](https://ximing.ren/works/dongxuan/) · [功能设计](docs/README.md) · [页面设计稿](docs/design/README.md)
 
 排盘用 [iztro](https://github.com/SylarLong/iztro)。账号沿用 Inwit 那套：本地邮箱密码，可选的共用 Keycloak 统一账号。
 
