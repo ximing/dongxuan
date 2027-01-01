@@ -33,7 +33,7 @@ export const config = {
   HOST: process.env.HOST ?? '127.0.0.1',
   PORT: intEnv('PORT', 3040),
   PG_HOST: required('PG_HOST'),
-  PG_PORT: intEnv('PG_PORT', 25432),
+  PG_PORT: intEnv('PG_PORT', 5432),
   PG_USER: required('PG_USER'),
   PG_PASSWORD: required('PG_PASSWORD'),
   PG_DATABASE: required('PG_DATABASE'),
